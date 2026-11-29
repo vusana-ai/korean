@@ -487,21 +487,27 @@ window.setMonth = m => {
   }
   mon=m; monthAll=true; day=Math.min(day, MD[m-1]); reviewShown=5; renderAll(); topScroll(); };
 window.setDay = d => { day=d; monthAll=false; reviewShown=5; renderAll(); topScroll(); };
-// Today: today's sentence → if already learned, the nearest earlier one not learned → otherwise the next one
+// Today (also when the app opens): today's sentence if not learned yet
+// otherwise → search from Beginner, Jan 1 and show the very first sentence not learned yet
 let autoToday = true;
-function goToday(){
-  const need = i => !!sentOf(st,i) && !memo.has(sid(st,i));
+const needK = (si,i) => { const D = data(si); return !!(D && D.s[i]) && !memo.has(sid(si,i)); };
+async function goToday(){
   const t = dayIndex(now.getMonth()+1, now.getDate());
-  let j = t;
-  if (!need(t)) {
-    j = -1;
-    for (let i=t-1; i>=0; i--) if (need(i)) { j = i; break; }
-    if (j < 0) for (let i=t+1; i<365; i++) if (need(i)) { j = i; break; }
-    if (j < 0) j = t;
+  await loadStage(st);
+  let tgt = [st, t];
+  if (!needK(st, t)) {
+    tgt = null;
+    for (let si=0; si<STAGES.length && !tgt; si++) {
+      await loadStage(si);
+      for (let i=0; i<365; i++) if (needK(si,i)) { tgt = [si,i]; break; }
+    }
+    if (!tgt) { tgt = [st, t]; toast('🏆 You have learned every sentence!'); }
   }
-  const [m,d] = idxToMD(j); mon = m; day = d; monthAll = false; reviewShown = 5; renderAll();
+  const moved = tgt[0] !== st || tgt[1] !== t;
+  st = tgt[0]; store.set('kstage', st);
+  const [m,d] = idxToMD(tgt[1]); mon = m; day = d; monthAll = false; reviewShown = 5; renderAll();
   topScroll();
-  if (j !== t) toast(j < t ? `You've learned today's sentence 👍 Try ${MON[m-1]} ${d}` : `All caught up 🎉 Here's ${MON[m-1]} ${d}`);
+  if (moved) toast(`Today's sentence is done 👍 Let's learn ${STAGES[st].name} · ${MON[m-1]} ${d}`);
 }
 btnToday.onclick = () => { autoToday = false; goToday(); };
 btnMore.onclick = () => { reviewShown += 10; renderReview(); };
