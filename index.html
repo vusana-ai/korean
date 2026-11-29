@@ -245,6 +245,9 @@
 </div>
 
 <script>
+// 입력칸에 글을 쓰는 중에는 화면을 움직이지 않아요 (한글 조합이 끊기지 않게)
+const typing = () => { const a = document.activeElement; return !!a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA'); };
+const topScroll = () => { if (!typing()) window.scrollTo({top:0,behavior:'smooth'}); };
 const STAGES = [
   { id:'b', name:'Beginner',     emoji:'🌱', color:'bg-emerald-500', qt:['listen','mean','ko'] },
   { id:'i', name:'Intermediate', emoji:'🌿', color:'bg-sky-500',     qt:['mean','ko','order'] },
@@ -438,7 +441,7 @@ function renderMonthList(){
     <button onclick="monthQuiz()" class="mt-1 py-3 rounded-2xl bg-rose-500 text-white font-bold shadow bounce">📝 ${MONL[mon-1]} quiz (${n} questions)</button>`;
 }
 window.toggleShowDone = () => { showDoneM = !showDoneM; store.set('kshowDone', showDoneM); renderWeek(); };
-window.pickDay = d => { day = d; renderAll(); window.scrollTo({top:0,behavior:'smooth'}); };
+window.pickDay = d => { day = d; renderAll(); topScroll(); };
 window.monthMemo = (i, el) => {
   if (!auth) return openLogin('Log in to save the sentences you learn 😊', true);
   const k = sid(st,i), on = !memo.has(k), isTop = i===dayIndex(mon,day);
@@ -459,7 +462,7 @@ window.monthQuiz = () => {
 function goNext(d){
   for (let j=d+1; j<365; j++) if (sentOf(st,j) && !memo.has(sid(st,j))) {
     const [m,dd] = idxToMD(j); mon = m; day = dd; reviewShown = 5; renderAll();
-    window.scrollTo({top:0,behavior:'smooth'});
+    topScroll();
     toast(`✔️ Got it! Next up: ${MON[m-1]} ${dd}`); return true;
   }
   return false;
@@ -482,8 +485,8 @@ window.setMonth = m => {
     if (m===now.getMonth()+1) day = now.getDate();
     else { const a = dayIndex(m,1); day = 1; for (let j=a; j<a+MD[m-1]; j++) if (sentOf(st,j) && !memo.has(sid(st,j))) { day = j-a+1; break; } }
   }
-  mon=m; monthAll=true; day=Math.min(day, MD[m-1]); reviewShown=5; renderAll(); window.scrollTo({top:0,behavior:'smooth'}); };
-window.setDay = d => { day=d; monthAll=false; reviewShown=5; renderAll(); window.scrollTo({top:0,behavior:'smooth'}); };
+  mon=m; monthAll=true; day=Math.min(day, MD[m-1]); reviewShown=5; renderAll(); topScroll(); };
+window.setDay = d => { day=d; monthAll=false; reviewShown=5; renderAll(); topScroll(); };
 // Today: today's sentence → if already learned, the nearest earlier one not learned → otherwise the next one
 let autoToday = true;
 function goToday(){
@@ -497,7 +500,7 @@ function goToday(){
     if (j < 0) j = t;
   }
   const [m,d] = idxToMD(j); mon = m; day = d; monthAll = false; reviewShown = 5; renderAll();
-  window.scrollTo({top:0,behavior:'smooth'});
+  topScroll();
   if (j !== t) toast(j < t ? `You've learned today's sentence 👍 Try ${MON[m-1]} ${d}` : `All caught up 🎉 Here's ${MON[m-1]} ${d}`);
 }
 btnToday.onclick = () => { autoToday = false; goToday(); };
@@ -518,7 +521,7 @@ function patOpen(){
   patModal.classList.remove('hidden');
   setTimeout(() => { const el = patList.children[cur]; if (el) el.scrollIntoView({block:'center'}); }, 30);
 }
-window.patGo = i => { const [m,d] = idxToMD(i*7); mon = m; day = d; monthAll = false; patModal.classList.add('hidden'); reviewShown=5; renderAll(); window.scrollTo({top:0,behavior:'smooth'}); };
+window.patGo = i => { const [m,d] = idxToMD(i*7); mon = m; day = d; monthAll = false; patModal.classList.add('hidden'); reviewShown=5; renderAll(); topScroll(); };
 btnPat.onclick = patOpen; patClose.onclick = () => patModal.classList.add('hidden');
 patModal.onclick = e => { if (e.target === patModal) patModal.classList.add('hidden'); };
 
@@ -578,7 +581,7 @@ function logout(expired){
 let signup = false;
 function setMode(){ lmTitle.textContent = signup ? 'Sign up' : 'Log in'; lmGo.textContent = signup ? 'Sign up & start!' : 'Log in';
   lmSwitch.textContent = signup ? 'Already have an account? Log in' : 'New here? Sign up'; lmMsg.textContent=''; }
-function openLogin(msg, info){ signup=false; setMode(); lmMsg.textContent = msg||''; lmMsg.className = 'min-h-[18px] text-xs font-semibold mb-2 ' + (info ? 'text-sky-500' : 'text-rose-500'); loginModal.classList.remove('hidden'); setTimeout(()=>lmNick.focus(),50); }
+function openLogin(msg, info){ signup=false; setMode(); lmMsg.textContent = msg||''; lmMsg.className = 'min-h-[18px] text-xs font-semibold mb-2 ' + (info ? 'text-sky-500' : 'text-rose-500'); loginModal.classList.remove('hidden'); }
 window.openLogin = openLogin;
 btnUser.onclick = async () => {
   if (!auth) return openLogin();
@@ -989,7 +992,7 @@ ntSave.onclick = () => {
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
 renderUser(); ntBtn();
 go();
-if (auth) { pull(); qPull(); } else if (!store.get('kaskedLogin', false)) { store.set('kaskedLogin', true); openLogin(); }
+if (auth) { pull(); qPull(); } else if (!store.get('kaskedLogin', false)) { store.set('kaskedLogin', true); setTimeout(() => openLogin(), 800); }
 </script>
 </body>
 </html>
