@@ -1,0 +1,993 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#e11d48">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Daily Korean - One Korean sentence a day</title>
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script src="rom.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Noto+Sans+KR:wght@500;700;900&display=swap');
+  body { font-family: 'Fredoka', 'Noto Sans KR', sans-serif; background: linear-gradient(180deg,#ffe4e6 0%,#e0f2fe 100%); min-height:100vh; user-select:none; -webkit-user-select:none; -webkit-tap-highlight-color:transparent; }
+  input, textarea { user-select:text; -webkit-user-select:text; -webkit-touch-callout:default; font-size:16px; }
+  .ko { font-family: 'Noto Sans KR', sans-serif; }
+  .bounce { transition: transform .14s cubic-bezier(.34,1.56,.64,1); }
+  .bounce:active { transform: scale(.92); }
+  @keyframes pop { 0%{transform:scale(.8);opacity:0} 100%{transform:scale(1);opacity:1} }
+  .pop { animation: pop .3s cubic-bezier(.34,1.56,.64,1) both; }
+  @keyframes wob { 0%,100%{transform:rotate(-4deg)} 50%{transform:rotate(4deg)} }
+  .wob { animation: wob 2.4s ease-in-out infinite; display:inline-block; }
+  @keyframes bye { to { transform: scale(.6) translateY(-20px); opacity:0; } }
+  .bye { animation: bye .35s ease-in forwards; }
+  @keyframes shake { 0%,100%{transform:translateX(0)} 20%,60%{transform:translateX(-8px)} 40%,80%{transform:translateX(8px)} }
+  .shake { animation: shake .4s ease-in-out; }
+  .noscroll::-webkit-scrollbar{display:none} .noscroll{scrollbar-width:none}
+  .wd { cursor:pointer; border-radius:.5rem; padding:0 .1em; transition: background .15s; }
+  .wd:active, .wd.on { background:#fecdd3; }
+</style>
+</head>
+<body class="flex flex-col items-center px-2.5 pt-2 pb-3 gap-2 text-slate-800">
+
+<header class="w-full max-w-lg bg-white rounded-2xl shadow-md px-3 py-1.5 flex items-center justify-between gap-2 border-2 border-rose-100">
+  <div class="flex items-center gap-2">
+    <span class="text-lg sm:text-2xl wob">🇰🇷</span>
+    <div>
+      <h1 class="font-bold text-base text-rose-600 leading-tight whitespace-nowrap">Daily Korean</h1>
+      <p class="hidden sm:block text-[10px] font-semibold text-slate-400">One Korean sentence a day</p>
+    </div>
+  </div>
+  <div class="flex items-center gap-1.5">
+    <button id="btnUser" class="px-2.5 py-1.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-600 text-xs font-bold bounce max-w-[92px] truncate">🔑 Log in</button>
+    <button id="btnNotify" class="px-2 py-1.5 rounded-2xl bg-sky-50 border border-sky-200 text-sky-600 text-xs font-bold bounce whitespace-nowrap">🔔 Alert</button>
+    <button id="btnToday" class="px-2.5 py-1.5 rounded-2xl bg-amber-100 border border-amber-300 text-amber-700 text-xs font-bold bounce whitespace-nowrap">⭐ Today</button>
+  </div>
+</header>
+
+<div class="w-full max-w-lg grid grid-cols-3 gap-1.5">
+  <button id="btnPat" class="py-2 rounded-xl bg-indigo-500 border-b-[3px] border-indigo-700 text-white text-sm font-bold bounce shadow whitespace-nowrap">📚 Topics</button>
+  <button id="btnDict" class="py-2 rounded-xl bg-sky-500 border-b-[3px] border-sky-700 text-white text-sm font-bold bounce shadow whitespace-nowrap">📖 Dictionary</button>
+  <button id="btnQuiz" class="py-2 rounded-xl bg-rose-500 border-b-[3px] border-rose-700 text-white text-sm font-bold bounce shadow whitespace-nowrap">📝 Quiz</button>
+</div>
+
+<nav id="stageTabs" class="w-full max-w-lg grid grid-cols-3 gap-1.5"></nav>
+
+<div class="w-full max-w-lg bg-white/80 rounded-full px-3 py-1 flex items-center gap-2 border border-white">
+  <span class="text-[11px] font-bold text-slate-500 whitespace-nowrap" id="progLabel">Learned</span>
+  <div class="flex-1 h-2 bg-slate-100 rounded-full overflow-hidden"><div id="progBar" class="h-full bg-gradient-to-r from-emerald-400 to-teal-500 rounded-full" style="width:0%"></div></div>
+  <span class="text-[11px] font-bold text-emerald-600 whitespace-nowrap" id="progNum">0 / 365</span>
+</div>
+
+<!-- Today's sentence -->
+<main class="w-full max-w-lg bg-white rounded-[1.75rem] shadow-xl p-3.5 border-4 border-amber-200 flex flex-col gap-2.5">
+  <div class="flex items-center justify-between">
+    <div>
+      <div id="dateLabel" class="font-bold text-lg text-slate-800">Jan 1</div>
+      <div id="dayLabel" class="text-[11px] font-semibold text-slate-400"></div>
+    </div>
+    <span id="badge" class="text-[11px] font-bold text-white bg-rose-400 px-3 py-1 rounded-full">Today</span>
+  </div>
+  <div id="cards" class="flex flex-col gap-2.5"></div>
+</main>
+
+<!-- week quiz / whole month -->
+<section id="weekBox" class="w-full max-w-lg bg-white rounded-[2rem] shadow-lg p-4 border-2 border-indigo-100 flex flex-col gap-2"></section>
+
+<!-- not learned yet -->
+<section id="reviewBox" class="w-full max-w-lg bg-white rounded-[2rem] shadow-lg p-4 border-2 border-rose-100 flex flex-col gap-2">
+  <div class="flex items-center justify-between">
+    <h2 class="font-bold text-sm text-rose-500">📌 Not learned yet</h2>
+    <span id="reviewCount" class="text-[11px] font-bold text-white bg-rose-400 px-2.5 py-0.5 rounded-full">0</span>
+  </div>
+  <p class="text-[10px] font-semibold text-slate-400 -mt-1">Sentences from earlier days you haven't marked "Got it" yet (most recent first)</p>
+  <div id="reviewList" class="flex flex-col gap-1.5"></div>
+  <button id="btnMore" class="hidden py-2 rounded-xl bg-rose-50 text-rose-500 text-xs font-bold bounce">Show more ▼</button>
+</section>
+
+<!-- calendar -->
+<section class="w-full max-w-lg bg-white rounded-[2rem] shadow-lg p-4 border-2 border-indigo-100 flex flex-col gap-3 mb-6">
+  <div id="monthTabs" class="grid grid-cols-6 gap-1.5"></div>
+  <div class="grid grid-cols-7 gap-1 text-center text-[10px] font-bold text-slate-400">
+    <div class="text-rose-400">Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div class="text-sky-400">Sat</div>
+  </div>
+  <div id="dayGrid" class="grid grid-cols-7 gap-1"></div>
+  <p class="text-[10px] font-semibold text-slate-400 text-center">✅ Learned that day's sentence · ⭐ Today · Tap a month to see all its sentences</p>
+</section>
+
+<!-- login -->
+<div id="loginModal" class="hidden fixed inset-0 z-50 bg-slate-900/40 flex items-center justify-center p-4">
+  <div class="w-full max-w-xs bg-white rounded-3xl shadow-xl p-5 border-4 border-rose-100">
+    <div class="text-center text-4xl mb-1 wob">🐯</div>
+    <h2 id="lmTitle" class="text-center font-bold text-lg text-rose-600 mb-1">Log in</h2>
+    <p class="text-center text-[10px] font-semibold text-slate-400 mb-3">Save what you've learned and your quiz scores</p>
+    <label class="block text-xs font-bold text-slate-500 mb-1">Nickname</label>
+    <input id="lmNick" type="text" class="w-full mb-3 px-3 py-2.5 rounded-2xl border-2 border-rose-100 focus:border-rose-400 outline-none font-semibold" placeholder="2-12 letters or numbers">
+    <label class="block text-xs font-bold text-slate-500 mb-1">Password</label>
+    <input id="lmPw" type="password" maxlength="32" autocomplete="current-password" class="w-full mb-2 px-3 py-2.5 rounded-2xl border-2 border-rose-100 focus:border-rose-400 outline-none font-semibold" placeholder="4 characters or more">
+    <p id="lmMsg" class="min-h-[18px] text-xs font-semibold text-rose-500 mb-2"></p>
+    <button id="lmGo" class="w-full py-2.5 rounded-2xl bg-rose-500 text-white font-bold bounce">Log in</button>
+    <button id="lmSwitch" class="w-full mt-2 py-2 rounded-2xl bg-amber-50 text-amber-700 text-sm font-bold">New here? Sign up</button>
+    <button id="lmClose" class="w-full mt-1 py-1.5 text-xs font-semibold text-slate-400">Maybe later</button>
+  </div>
+</div>
+
+<!-- topics -->
+<div id="patModal" class="hidden fixed inset-0 z-50 bg-slate-900/40 flex items-end sm:items-center justify-center p-3">
+  <div class="w-full max-w-lg max-h-[85vh] bg-white rounded-3xl shadow-2xl border-4 border-indigo-100 flex flex-col">
+    <div class="flex items-center justify-between p-4 pb-2">
+      <div><h2 class="text-lg font-bold text-indigo-600">📚 Weekly topics</h2><p id="patSub" class="text-[11px] font-semibold text-slate-400"></p></div>
+      <button id="patClose" class="w-9 h-9 rounded-xl bg-slate-100 text-slate-500 font-bold bounce">✕</button>
+    </div>
+    <div id="patList" class="overflow-y-auto px-4 pb-4 flex flex-col gap-1.5"></div>
+  </div>
+</div>
+
+<!-- dialog -->
+<div id="dlg" class="hidden fixed inset-0 z-[60] bg-slate-900/40 flex items-center justify-center p-4">
+  <div id="dlgBox" class="w-full max-w-xs bg-white rounded-[2rem] shadow-2xl p-6 border-4 border-rose-100 flex flex-col items-center gap-2 pop">
+    <div id="dlgEmoji" class="text-6xl wob">👋</div>
+    <div id="dlgTitle" class="text-lg font-bold text-slate-800 text-center"></div>
+    <div id="dlgMsg" class="text-xs font-semibold text-slate-500 text-center leading-relaxed whitespace-pre-line"></div>
+    <div class="flex gap-2 w-full mt-3">
+      <button id="dlgNo" class="flex-1 py-3 rounded-2xl bg-slate-100 text-slate-500 font-bold bounce">Cancel</button>
+      <button id="dlgYes" class="flex-1 py-3 rounded-2xl bg-rose-500 text-white font-bold shadow bounce">OK</button>
+    </div>
+  </div>
+</div>
+
+<!-- daily reminder -->
+<div id="notifyModal" class="hidden fixed inset-0 z-[70] bg-slate-900/40 flex items-center justify-center p-4">
+  <div class="w-full max-w-xs bg-white rounded-3xl shadow-2xl p-5 border-4 border-sky-100">
+    <div class="flex items-center justify-between mb-1">
+      <h2 class="text-lg font-bold text-sky-600">🔔 Daily reminder</h2>
+      <button id="ntClose" class="w-9 h-9 rounded-xl bg-slate-100 text-slate-500 font-bold bounce">✕</button>
+    </div>
+    <p class="text-[11px] font-semibold text-slate-400 mb-3">We'll remind you every day at this time</p>
+    <button id="ntToggle" class="w-full flex items-center justify-between p-3 rounded-2xl border-2 mb-3 bounce"></button>
+    <div id="ntBody">
+      <label class="block text-xs font-bold text-slate-500 mb-1">⏰ Time</label>
+      <input id="ntTime" type="time" value="19:00" class="w-full px-3 py-2.5 rounded-2xl border-2 border-sky-100 focus:border-sky-400 outline-none font-bold text-2xl text-center text-slate-700 mb-2">
+      <div id="ntChips" class="grid grid-cols-4 gap-1.5 mb-1"></div>
+    </div>
+    <p id="ntMsg" class="min-h-[18px] text-[11px] font-semibold text-slate-400 mt-2 leading-relaxed"></p>
+    <button id="ntSave" class="mt-2 w-full py-3 rounded-2xl bg-gradient-to-r from-sky-400 to-indigo-500 text-white font-bold bounce shadow">Save</button>
+  </div>
+</div>
+<div id="toast" class="hidden fixed left-1/2 -translate-x-1/2 bottom-8 z-[80] px-5 py-3 rounded-2xl bg-slate-800/90 text-white text-sm font-bold shadow-xl text-center max-w-[90vw]"></div>
+
+<!-- ===== Dictionary ===== -->
+<div id="dict" class="hidden fixed inset-0 z-40 overflow-y-auto" style="background:linear-gradient(180deg,#e0f2fe 0%,#fef9c3 100%)">
+ <div class="min-h-full flex flex-col items-center p-3 gap-3">
+  <div class="w-full max-w-lg bg-white rounded-3xl shadow-md p-3 flex items-center justify-between border-2 border-sky-100">
+    <div class="flex items-center gap-2"><span class="text-2xl wob">📖</span><h1 class="font-bold text-base text-sky-600">English → Korean</h1></div>
+    <button id="dClose" class="px-3 py-1.5 rounded-2xl bg-slate-100 text-slate-500 text-xs font-bold bounce">✖ Close</button>
+  </div>
+  <div class="w-full max-w-lg flex gap-2">
+    <input id="dSearch" type="search" lang="en" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"
+      class="flex-1 px-4 py-3 rounded-2xl border-2 border-sky-100 focus:border-sky-400 outline-none font-semibold text-lg bg-white" placeholder="Type an English word (e.g. apple)">
+    <button id="dGo" class="px-4 rounded-2xl bg-sky-500 text-white font-bold bounce">🔍</button>
+  </div>
+  <div id="dCard" class="w-full max-w-lg"></div>
+  <div id="dLetters" class="w-full max-w-lg grid grid-cols-9 gap-1"></div>
+  <div id="dInfo" class="w-full max-w-lg text-center text-xs font-bold text-slate-500"></div>
+  <div id="dList" class="w-full max-w-lg flex flex-col gap-1.5"></div>
+  <button id="dMore" class="hidden w-full max-w-lg py-2.5 rounded-2xl bg-white text-sky-500 text-xs font-bold bounce">Show more ▼</button>
+  <p class="w-full max-w-lg text-center text-[10px] font-semibold text-slate-400 mb-6">Korean meanings: National Institute of Korean Language, Basic Korean Dictionary (CC BY-SA 2.0 KR)</p>
+ </div>
+</div>
+
+<!-- ===== Quiz ===== -->
+<div id="quiz" class="hidden fixed inset-0 z-40 overflow-y-auto" style="background:linear-gradient(180deg,#ffe4e6 0%,#e0e7ff 100%)">
+ <div class="min-h-full flex flex-col items-center p-3 gap-3">
+  <div class="w-full max-w-lg bg-white rounded-3xl shadow-md p-3 flex items-center justify-between border-2 border-rose-100">
+    <div class="flex items-center gap-2"><span class="text-2xl wob">📝</span><h1 class="font-bold text-base text-rose-500">Quiz</h1></div>
+    <button id="qClose" class="px-3 py-1.5 rounded-2xl bg-slate-100 text-slate-500 text-xs font-bold bounce">✖ Close</button>
+  </div>
+
+  <section id="qSetup" class="w-full max-w-lg flex flex-col gap-3 mb-6">
+    <div class="bg-white rounded-[2rem] shadow-lg p-4 border-2 border-rose-100 flex flex-col gap-3">
+      <div class="text-xs font-bold text-slate-500">① Which level?</div>
+      <div id="qStages" class="grid grid-cols-4 gap-1.5"></div>
+      <div class="text-xs font-bold text-slate-500 mt-1">② Which month?</div>
+      <div id="qMonthAll"></div>
+      <div id="qMonths" class="grid grid-cols-6 gap-1.5"></div>
+      <div id="qInfo" class="text-center text-xs font-bold text-slate-500 bg-slate-50 rounded-2xl py-2"></div>
+      <div class="text-xs font-bold text-slate-500 mt-1">③ How many questions? <span class="text-[10px] text-slate-400">(leave blank for all, random order)</span></div>
+      <div class="flex items-center gap-1.5">
+        <input id="qNum" type="number" inputmode="numeric" min="1" class="w-24 px-3 py-2 rounded-2xl border-2 border-rose-100 focus:border-rose-400 outline-none font-bold text-center" placeholder="All">
+        <div id="qNumChips" class="flex gap-1.5 flex-1"></div>
+      </div>
+      <button id="qStart" class="mt-1 w-full py-3.5 rounded-2xl bg-rose-500 text-white font-bold text-lg shadow bounce">▶ Start quiz</button>
+      <button id="qWrongBtn" class="w-full py-2.5 rounded-2xl bg-amber-100 text-amber-700 font-bold text-sm bounce">❌ Retry only the ones I missed</button>
+    </div>
+    <div class="bg-white/80 rounded-[2rem] p-4 border border-white flex flex-col gap-1.5 text-[11px] font-semibold text-slate-500">
+      <div class="text-xs font-bold text-slate-500">🧩 Question types</div>
+      <div>🌱 Beginner: listen &amp; choose the meaning · choose the Korean</div>
+      <div>🌿 Intermediate: choose the meaning · choose the Korean · word order</div>
+      <div>🌳 Advanced: listen &amp; choose · choose the Korean · word order</div>
+    </div>
+    <div class="bg-white/80 rounded-[2rem] p-4 border border-white flex flex-col gap-1.5">
+      <div class="text-xs font-bold text-slate-500">📊 Recent scores</div>
+      <div id="qLogs" class="flex flex-col gap-1"></div>
+    </div>
+  </section>
+
+  <section id="qPlay" class="hidden w-full max-w-lg flex flex-col gap-3 mb-6">
+    <div class="flex items-center gap-2 px-1">
+      <span id="qProg" class="text-xs font-bold text-slate-500 whitespace-nowrap">1 / 10</span>
+      <div class="flex-1 h-3 bg-white rounded-full overflow-hidden"><div id="qBar" class="h-full bg-gradient-to-r from-rose-400 to-pink-500 rounded-full transition-all" style="width:0%"></div></div>
+      <span id="qScore" class="text-xs font-bold text-emerald-600 whitespace-nowrap">⭕ 0</span>
+      <button id="qQuit" class="text-[11px] font-bold text-slate-400 underline">Quit</button>
+    </div>
+    <div id="qCard" class="bg-white rounded-[2rem] shadow-xl p-5 border-4 border-rose-200 flex flex-col items-center gap-3">
+      <div class="self-stretch flex items-center justify-between"><span id="qWhere" class="text-[10px] font-bold text-slate-300"></span><span id="qType" class="text-[10px] font-bold text-white px-2 py-0.5 rounded-full"></span></div>
+      <div id="qPic" class="min-h-[4rem] flex items-center"></div>
+      <div id="qAsk" class="text-xl font-bold text-slate-800 text-center leading-snug"></div>
+      <div id="qSub" class="text-sm font-semibold text-slate-400 text-center"></div>
+      <div id="qSlots" class="w-full"></div>
+      <div id="qMsg" class="min-h-[1.5rem] text-sm font-bold text-center"></div>
+      <div class="flex gap-2 w-full">
+        <button id="qSay" class="flex-1 py-2.5 rounded-2xl bg-sky-100 text-sky-600 font-bold text-sm bounce">🔊 Listen</button>
+        <button id="qHint" class="flex-1 py-2.5 rounded-2xl bg-amber-100 text-amber-700 font-bold text-sm bounce">💡 Hint</button>
+      </div>
+    </div>
+    <div id="qOpts" class="flex flex-col gap-2"></div>
+  </section>
+
+  <section id="qEnd" class="hidden w-full max-w-lg flex flex-col gap-3 mb-6"></section>
+ </div>
+</div>
+
+<script>
+const STAGES = [
+  { id:'b', name:'Beginner',     emoji:'🌱', color:'bg-emerald-500', qt:['listen','mean','ko'] },
+  { id:'i', name:'Intermediate', emoji:'🌿', color:'bg-sky-500',     qt:['mean','ko','order'] },
+  { id:'a', name:'Advanced',     emoji:'🌳', color:'bg-indigo-500',  qt:['listen','ko','order'] },
+];
+const QT = { listen:['Listen & choose','bg-pink-400'], mean:['Choose the meaning','bg-amber-400'], ko:['Choose the Korean','bg-sky-500'], order:['Word order','bg-violet-500'] };
+const MD = [31,28,31,30,31,30,31,31,30,31,30,31];
+const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const MONL = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const now = new Date();
+const store = { get(k,d){ try{ const v=localStorage.getItem(k); return v==null?d:JSON.parse(v);}catch(e){return d;} }, set(k,v){ try{localStorage.setItem(k,JSON.stringify(v));}catch(e){} } };
+const API = 'https://engkor.duckdns.org';
+let auth = store.get('auth', null);
+const memoKey = () => 'kmemo_' + (auth ? auth.nick.toLowerCase() : '');
+const loadMemo = () => new Set(auth ? store.get(memoKey(), []) : []);
+let memo = loadMemo();
+let st = Math.min(store.get('kstage', 0), STAGES.length-1);
+let mon = now.getMonth()+1, day = now.getDate();
+let reviewShown = 5;
+let monthAll = false;
+const loading = {};
+
+function dayIndex(m,d){ let i=0; for(let k=0;k<m-1;k++) i+=MD[k]; return i + Math.min(d,MD[m-1]) - 1; }
+function idxToMD(i){ let m=0; while(i>=MD[m]){ i-=MD[m]; m++; } return [m+1, i+1]; }
+const mdOf = i => { const [m,d] = idxToMD(i); return `${MON[m-1]} ${d}`; };
+const data = si => (window.KOR||{})[STAGES[si].id];
+const sentOf = (si,d) => { const D = data(si); return D ? D.s[d] : null; };
+const weekOf = (si,d) => { const D = data(si); return D ? D.w[Math.floor(d/7)] : null; };
+const sid = (si,d) => `k:${STAGES[si].id}_${d}`;                                    // server key (separate from the other apps)
+const vkey = (si,d) => `k_${STAGES[si].id}_${String(d).padStart(3,'0')}`;          // mp3 file name
+function loadStage(si){
+  return new Promise(r => {
+    const id = STAGES[si].id;
+    if (data(si)) return r();
+    if (loading[id]) { loading[id].push(r); return; }
+    loading[id] = [r];
+    const sc = document.createElement('script'); sc.src = `data/kor_${id}.js`;
+    sc.onload = sc.onerror = () => { const l = loading[id]; loading[id] = null; l.forEach(f=>f()); };
+    document.head.appendChild(sc);
+  });
+}
+const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const jq = s => String(s).replace(/\\/g,'\\\\').replace(/'/g,"\\'");
+
+// ---------- voice (Korean) ----------
+let voices = [], speechWarned = false;
+const SS = ('speechSynthesis' in window) ? window.speechSynthesis : null;
+function loadVoices(){ if (SS) voices = SS.getVoices() || []; }
+if (SS) { loadVoices(); SS.onvoiceschanged = loadVoices; }
+function pickVoice(){
+  if (!voices.length) loadVoices();
+  const ko = voices.filter(v => /^ko/i.test(v.lang));
+  return ko.find(v => v.localService) || ko[0] || null;
+}
+function speechHelp(){ if (speechWarned) return; speechWarned = true; toast('🔇 No sound? Check silent mode and volume, or install a Korean voice in your phone settings'); }
+function speak(text){
+  if (window.AndroidTTS) { try { AndroidTTS.speak(String(text), 0.9); return; } catch(e){} }
+  if (!SS) { speechHelp(); return; }
+  const go = () => {
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'ko-KR'; u.rate = 0.9; u.pitch = 1; u.volume = 1;
+    const v = pickVoice(); if (v) u.voice = v;
+    u.onerror = e => { if (e.error !== 'interrupted' && e.error !== 'canceled') speechHelp(); };
+    window._u = u; SS.speak(u); if (SS.paused) SS.resume();
+  };
+  if (SS.speaking || SS.pending) { SS.cancel(); setTimeout(go, 150); } else go();
+}
+const VOICE_HOST = 'https://engkor.duckdns.org/';
+const voiceMiss = new Set();
+let voiceAudio = null;
+function stopAudio(){ if (SS && (SS.speaking || SS.pending)) SS.cancel(); if (voiceAudio) { voiceAudio.pause(); voiceAudio.onerror = null; voiceAudio = null; } }
+function playFile(url, fallback){
+  stopAudio();
+  if (voiceMiss.has(url)) return fallback();
+  const a = new Audio(url); voiceAudio = a; let done = false;
+  const fail = () => { if (done) return; done = true; voiceMiss.add(url); if (voiceAudio === a) fallback(); };
+  a.onerror = fail;
+  try { const p = a.play(); if (p && p.catch) p.catch(e => { if (e && e.name === 'NotAllowedError') { done = true; fallback(); } else fail(); }); } catch(e) { fail(); }
+}
+// sentence: native-speaker mp3 → if missing, the phone's Korean voice
+function saySent(si,d){ const s = sentOf(si,d); if (!s) return; playFile(VOICE_HOST + 'voice_ko/' + vkey(si,d) + '.mp3', () => speak(s[0])); }
+function sayKo(t){ stopAudio(); speak(t); }
+window.saySent = saySent; window.sayKo = sayKo;
+
+// ---------- render ----------
+function wordSpans(text){
+  return text.split(' ').map(w => /[가-힣]/.test(w) ? `<span class="wd" onclick="sayKo('${jq(w.replace(/[.,!?]/g,''))}');this.classList.add('on');setTimeout(()=>this.classList.remove('on'),300)">${esc(w)}</span>` : esc(w)).join(' ');
+}
+function renderStages(){
+  stageTabs.innerHTML = STAGES.map((s,i)=>`<button onclick="setStage(${i})" class="py-1.5 rounded-xl text-xs font-bold bounce flex items-center justify-center gap-1 whitespace-nowrap ${i===st?s.color+' text-white shadow-md':'bg-white text-slate-500 border border-slate-200'}"><span class="text-sm leading-none">${s.emoji}</span>${s.name}</button>`).join('');
+}
+function renderProgress(){
+  if (!data(st)) return;
+  let n = 0; for (let d=0; d<365; d++) if (memo.has(sid(st,d))) n++;
+  progLabel.textContent = STAGES[st].name;
+  progNum.textContent = `${n} / 365`;
+  progBar.style.width = (n/365*100) + '%';
+}
+function renderMonths(){
+  monthTabs.innerHTML = MON.map((n,i)=>`<button onclick="setMonth(${i+1})" class="py-1.5 rounded-xl text-xs font-bold bounce ${i+1===mon?'bg-indigo-500 text-white shadow':'bg-slate-100 text-slate-500'}">${n}</button>`).join('');
+  const y = now.getFullYear(), first = new Date(y,mon-1,1).getDay(), dim = MD[mon-1];
+  let h=''; for(let i=0;i<first;i++) h+='<div></div>';
+  for(let d=1; d<=dim; d++){
+    const isToday = (mon===now.getMonth()+1 && d===now.getDate()), sel = d===day, done = memo.has(sid(st,dayIndex(mon,d)));
+    h += `<button onclick="setDay(${d})" class="aspect-square rounded-xl text-xs font-bold bounce relative ${sel?'bg-amber-400 text-white shadow':monthAll?(done?'bg-amber-100 text-emerald-600 border-2 border-amber-300':'bg-amber-100 text-amber-700 border-2 border-amber-300'):done?'bg-emerald-50 text-emerald-600 border border-emerald-200':isToday?'bg-amber-50 text-amber-600 border-2 border-amber-300':'bg-slate-50 text-slate-500'}">${d}${done?'<span class="absolute bottom-0.5 right-1 text-[8px]">✅</span>':''}${isToday&&!sel?'<span class="absolute top-0 right-0.5 text-[8px]">⭐</span>':''}</button>`;
+  }
+  dayGrid.innerHTML = h;
+}
+function renderCard(){
+  const s = STAGES[st], d = dayIndex(mon,day), S = sentOf(st,d), W = weekOf(st,d);
+  const isToday = (mon===now.getMonth()+1 && day===now.getDate());
+  dateLabel.textContent = `${MON[mon-1]} ${day}`;
+  dayLabel.textContent = `${s.name} · Week ${Math.floor(d/7)+1} · Day ${d%7+1}`;
+  badge.textContent = isToday ? "Today's sentence" : 'Selected day';
+  badge.className = 'text-[11px] font-bold text-white px-3 py-1 rounded-full ' + (isToday?'bg-rose-400':'bg-slate-400');
+  if (!S) { cards.innerHTML = `<div class="text-center py-10 text-sm font-semibold text-slate-400">Loading sentences...</div>`; return; }
+  const k = sid(st,d), done = memo.has(k);
+  cards.innerHTML = `
+    ${W ? `<div class="rounded-2xl bg-indigo-50 border border-indigo-100 px-3 py-2 flex items-center gap-2">
+      <span class="text-[10px] font-bold text-white bg-indigo-500 px-2 py-0.5 rounded-full shrink-0">Week ${Math.floor(d/7)+1}</span>
+      <span class="font-bold text-indigo-700 text-sm truncate">${esc(W[0])}</span><span class="text-[11px] font-semibold text-indigo-400 truncate">${esc(W[1])}</span></div>` : ''}
+    <div data-card class="pop rounded-3xl ${done?'bg-slate-50 border-slate-200':'bg-gradient-to-b from-amber-50 to-white border-amber-100'} border-2 p-3.5 flex flex-col items-center gap-2">
+      <div class="text-6xl leading-none wob">${S[2]||'💬'}</div>
+      <div class="ko text-2xl sm:text-3xl font-black text-slate-800 text-center leading-snug">${wordSpans(S[0])}</div>
+      <div class="text-sm font-semibold text-rose-400 text-center italic leading-snug">${esc(S[3])}</div>
+      <div class="text-base font-bold text-slate-600 text-center leading-snug">${esc(S[1])}</div>
+      <div class="text-[10px] font-semibold text-slate-300">Tap a word to hear just that word</div>
+      <button onclick="saySent(${st},${d})" class="w-full py-3 rounded-2xl bg-gradient-to-r from-sky-400 to-indigo-500 text-white font-bold text-lg bounce shadow">🔊 Listen</button>
+      <button onclick="toggleMemo(${st},${d},this)" class="w-full py-2.5 rounded-2xl ${done?'bg-slate-200 text-slate-500':'bg-gradient-to-r from-emerald-400 to-teal-500 text-white shadow'} font-bold bounce">${done?'↩️ Review again':'✔️ Got it'}</button>
+    </div>`;
+}
+function renderWeek(){
+  if (monthAll) { weekBox.classList.remove('hidden'); return renderMonthList(); }
+  const d = dayIndex(mon,day), w = Math.floor(d/7), W = weekOf(st,d);
+  if (!W) { weekBox.classList.add('hidden'); return; }
+  weekBox.classList.remove('hidden');
+  const a = w*7, b = Math.min(a+7, 365), last = d === b-1;
+  weekBox.innerHTML = `
+    ${last ? `<div class="rounded-2xl bg-amber-100 text-amber-700 text-xs font-bold px-3 py-2">🎉 Last day of the week! Review this week's sentences with a quiz</div>` : ''}
+    <button onclick="weekQuiz(${a},${d})" class="py-2.5 rounded-2xl ${last?'bg-rose-500 text-white shadow':'bg-rose-50 text-rose-500'} text-sm font-bold bounce">📝 This week's quiz (${d-a+1} question${d-a?'s':''})</button>`;
+}
+function renderReview(){
+  if (!data(st)) return;
+  const idx = monthAll ? dayIndex(mon,1) : dayIndex(mon,day), list = [];
+  for (let i=idx-1; i>=0; i--) { const S = sentOf(st,i); if (S && !memo.has(sid(st,i))) list.push([S,i]); }
+  reviewCount.textContent = `${list.length}`;
+  reviewBox.classList.toggle('hidden', !list.length);
+  reviewList.innerHTML = list.slice(0, reviewShown).map(([S,i]) => `
+    <div data-card class="flex items-center gap-2 p-2 rounded-2xl bg-slate-50 border border-slate-100">
+      <span class="text-xl w-7 text-center">${S[2]||'💬'}</span>
+      <div class="flex-1 min-w-0"><div class="ko font-bold text-slate-700 leading-tight">${esc(S[0])}</div><div class="text-[11px] font-semibold text-slate-500 truncate">${esc(S[1])}</div></div>
+      <span class="text-[9px] font-semibold text-slate-300 whitespace-nowrap">${mdOf(i)}</span>
+      <button onclick="saySent(${st},${i})" class="w-9 h-9 rounded-xl bg-sky-100 text-sky-600 bounce shrink-0">🔊</button>
+      <button onclick="toggleMemo(${st},${i},this)" class="px-2.5 h-9 rounded-xl bg-emerald-500 text-white text-[11px] font-bold bounce shrink-0">✔️ Got it</button>
+    </div>`).join('');
+  btnMore.classList.toggle('hidden', list.length <= reviewShown);
+}
+
+// ---------- whole month ----------
+let showDoneM = store.get('kshowDone', false);
+function renderMonthList(){
+  const s = STAGES[st], a = dayIndex(mon,1), n = MD[mon-1];
+  if (!data(st)) { weekBox.innerHTML = `<div class="text-center py-6 text-sm font-semibold text-slate-400">Loading sentences...</div>`; return; }
+  let done = 0, rows = '', lastW = -1;
+  for (let i=a; i<a+n; i++) {
+    const S = sentOf(st,i); if (!S) continue;
+    const k = memo.has(sid(st,i)); if (k) done++;
+    if (k && !showDoneM) continue;
+    const w = Math.floor(i/7), W = weekOf(st,i);
+    if (w !== lastW && W) { lastW = w; rows += `<div class="flex items-center gap-2 mt-1"><span class="text-[10px] font-bold text-white bg-indigo-500 px-2 py-0.5 rounded-full shrink-0">Week ${w+1}</span><span class="font-bold text-indigo-700 text-xs truncate">${esc(W[0])}</span></div>`; }
+    const dd = i-a+1, isToday = (mon===now.getMonth()+1 && dd===now.getDate()), sel = dd===day;
+    rows += `<div data-card class="flex items-center gap-2 p-2 rounded-2xl ${sel?'bg-amber-50 border-2 border-amber-300':k?'bg-emerald-50/60 border border-emerald-100':'bg-slate-50 border border-slate-100'}">
+      <button onclick="pickDay(${dd})" class="w-10 shrink-0 text-center bounce"><div class="text-[10px] font-bold ${isToday?'text-rose-500':'text-slate-400'}">${MON[mon-1]} ${dd}</div><div class="text-lg leading-none">${S[2]||'💬'}</div></button>
+      <div class="flex-1 min-w-0" onclick="pickDay(${dd})"><div class="ko font-bold text-slate-700 leading-tight">${esc(S[0])}</div><div class="text-[11px] font-semibold text-slate-500 truncate">${esc(S[1])}</div></div>
+      <button onclick="saySent(${st},${i})" class="w-9 h-9 rounded-xl bg-sky-100 text-sky-600 bounce shrink-0">🔊</button>
+      <button onclick="monthMemo(${i},this)" class="w-9 h-9 rounded-xl ${k?'bg-emerald-500 text-white':'bg-white border border-slate-200 text-slate-300'} font-bold bounce shrink-0">✓</button>
+    </div>`;
+  }
+  if (!rows) rows = `<div class="pop text-center py-6 rounded-2xl bg-emerald-50 border-2 border-emerald-200"><div class="text-4xl mb-1">🎉</div><div class="font-bold text-emerald-600 text-sm">You've learned every sentence in ${MONL[mon-1]}!</div></div>`;
+  weekBox.innerHTML = `
+    <div class="flex items-center justify-between gap-2">
+      <div><h2 class="font-bold text-base text-indigo-600">📅 All of ${MONL[mon-1]}</h2><div class="text-[11px] font-semibold text-slate-400">${s.name} · ${n} sentences</div></div>
+      <button onclick="toggleShowDone()" class="px-3 py-2 rounded-2xl text-xs font-bold bounce whitespace-nowrap ${showDoneM?'bg-emerald-500 text-white shadow':'bg-emerald-50 text-emerald-600 border border-emerald-200'}">${showDoneM?'🙈 Hide done':`👀 Show done (${done})`}</button>
+    </div>
+    <div class="flex items-center gap-3 rounded-2xl bg-indigo-50 border border-indigo-100 px-3 py-2">
+      <div class="flex-1"><div class="text-xs font-bold text-indigo-600">Learned in ${MONL[mon-1]}</div>
+      <div class="h-2.5 bg-white rounded-full overflow-hidden mt-1"><div class="h-full bg-gradient-to-r from-emerald-400 to-teal-500" style="width:${n?done/n*100:0}%"></div></div></div>
+      <div class="text-sm font-bold text-emerald-600 whitespace-nowrap">${done} / ${n}</div>
+    </div>
+    ${rows}
+    <button onclick="monthQuiz()" class="mt-1 py-3 rounded-2xl bg-rose-500 text-white font-bold shadow bounce">📝 ${MONL[mon-1]} quiz (${n} questions)</button>`;
+}
+window.toggleShowDone = () => { showDoneM = !showDoneM; store.set('kshowDone', showDoneM); renderWeek(); };
+window.pickDay = d => { day = d; renderAll(); window.scrollTo({top:0,behavior:'smooth'}); };
+window.monthMemo = (i, el) => {
+  if (!auth) return openLogin('Log in to save the sentences you learn 😊', true);
+  const k = sid(st,i), on = !memo.has(k), isTop = i===dayIndex(mon,day);
+  const done = () => { if (on) memo.add(k); else memo.delete(k); store.set(memoKey(), [...memo]); queueSync(k, on);
+    if (on && isTop) { const a = dayIndex(mon,1); for (let j=i+1; j<a+MD[mon-1]; j++) if (sentOf(st,j) && !memo.has(sid(st,j))) { day = j-a+1; break; } }
+    renderAll(); };
+  const row = el && el.closest('[data-card]');
+  if (on && !showDoneM && row) { row.classList.add('bye'); setTimeout(done, 320); } else done();
+};
+window.monthQuiz = () => {
+  const a = dayIndex(mon,1), list = [];
+  for (let i=a; i<a+MD[mon-1]; i++) { const s = sentOf(st,i); if (s) list.push({ s, si:st, d:i }); }
+  quiz.classList.remove('hidden'); document.body.style.overflow='hidden';
+  qBegin(shuffle(list), `${STAGES[st].name} · ${MONL[mon-1]}`);
+};
+
+// ---------- learned ----------
+function goNext(d){
+  for (let j=d+1; j<365; j++) if (sentOf(st,j) && !memo.has(sid(st,j))) {
+    const [m,dd] = idxToMD(j); mon = m; day = dd; reviewShown = 5; renderAll();
+    window.scrollTo({top:0,behavior:'smooth'});
+    toast(`✔️ Got it! Next up: ${MON[m-1]} ${dd}`); return true;
+  }
+  return false;
+}
+window.toggleMemo = (si,d,el) => {
+  if (!auth) return openLogin('Log in to save the sentences you learn 😊', true);
+  const k = sid(si,d), isTop = si===st && d===dayIndex(mon,day);
+  const done = () => { const on = !memo.has(k); if (on) memo.add(k); else memo.delete(k); store.set(memoKey(), [...memo]); queueSync(k, on);
+    if (on && isTop && goNext(d)) return;
+    renderAll(); if (on) toast('✔️ Got it!'); };
+  const card = el && el.closest('[data-card]');
+  if (card && !memo.has(k)) { card.classList.add('bye'); setTimeout(done, 320); } else done();
+};
+
+function renderAll(){ renderStages(); renderProgress(); renderMonths(); renderCard(); renderWeek(); renderReview(); }
+function go(){ loadStage(st).then(() => { if (autoToday) { autoToday = false; goToday(); } else renderAll(); }); renderAll(); }
+window.setStage = i => { st=i; reviewShown=5; store.set('kstage',st); go(); };
+window.setMonth = m => {
+  if (m!==mon) {
+    if (m===now.getMonth()+1) day = now.getDate();
+    else { const a = dayIndex(m,1); day = 1; for (let j=a; j<a+MD[m-1]; j++) if (sentOf(st,j) && !memo.has(sid(st,j))) { day = j-a+1; break; } }
+  }
+  mon=m; monthAll=true; day=Math.min(day, MD[m-1]); reviewShown=5; renderAll(); window.scrollTo({top:0,behavior:'smooth'}); };
+window.setDay = d => { day=d; monthAll=false; reviewShown=5; renderAll(); window.scrollTo({top:0,behavior:'smooth'}); };
+// Today: today's sentence → if already learned, the nearest earlier one not learned → otherwise the next one
+let autoToday = true;
+function goToday(){
+  const need = i => !!sentOf(st,i) && !memo.has(sid(st,i));
+  const t = dayIndex(now.getMonth()+1, now.getDate());
+  let j = t;
+  if (!need(t)) {
+    j = -1;
+    for (let i=t-1; i>=0; i--) if (need(i)) { j = i; break; }
+    if (j < 0) for (let i=t+1; i<365; i++) if (need(i)) { j = i; break; }
+    if (j < 0) j = t;
+  }
+  const [m,d] = idxToMD(j); mon = m; day = d; monthAll = false; reviewShown = 5; renderAll();
+  window.scrollTo({top:0,behavior:'smooth'});
+  if (j !== t) toast(j < t ? `You've learned today's sentence 👍 Try ${MON[m-1]} ${d}` : `All caught up 🎉 Here's ${MON[m-1]} ${d}`);
+}
+btnToday.onclick = () => { autoToday = false; goToday(); };
+btnMore.onclick = () => { reviewShown += 10; renderReview(); };
+
+// ---------- topics ----------
+function patOpen(){
+  const D = data(st); if (!D) return toast('Loading...');
+  const cur = Math.floor(dayIndex(mon,day)/7), todayW = Math.floor(dayIndex(now.getMonth()+1, now.getDate())/7);
+  patSub.textContent = `${STAGES[st].name} · ${D.w.length} topics a year (one per week)`;
+  patList.innerHTML = D.w.map((W,i) => {
+    let n = 0; for (let d=i*7; d<Math.min(i*7+7,365); d++) if (memo.has(sid(st,d))) n++;
+    return `<button onclick="patGo(${i})" class="w-full text-left flex items-center gap-2 p-2.5 rounded-2xl bounce ${i===cur?'bg-indigo-100 border-2 border-indigo-300':'bg-slate-50 border border-slate-100'}">
+      <span class="w-10 text-center text-[11px] font-bold ${i===todayW?'text-rose-500':'text-slate-400'}">W${i+1}</span>
+      <div class="flex-1 min-w-0"><div class="font-bold text-slate-700 leading-tight truncate">${esc(W[0])}</div><div class="text-[11px] font-semibold text-slate-400 truncate">${esc(W[1])} · from ${mdOf(i*7)}</div></div>
+      ${n ? `<span class="text-[10px] font-bold text-emerald-600">✅${n}</span>` : ''}${i===todayW?'<span class="text-[10px]">⭐</span>':''}</button>`;
+  }).join('');
+  patModal.classList.remove('hidden');
+  setTimeout(() => { const el = patList.children[cur]; if (el) el.scrollIntoView({block:'center'}); }, 30);
+}
+window.patGo = i => { const [m,d] = idxToMD(i*7); mon = m; day = d; monthAll = false; patModal.classList.add('hidden'); reviewShown=5; renderAll(); window.scrollTo({top:0,behavior:'smooth'}); };
+btnPat.onclick = patOpen; patClose.onclick = () => patModal.classList.add('hidden');
+patModal.onclick = e => { if (e.target === patModal) patModal.classList.add('hidden'); };
+
+// ---------- login / sync (same server as Daily English apps, keys start with k:) ----------
+async function api(path, body){
+  const r = await fetch(API + path, { method: body ? 'POST' : 'GET',
+    headers: Object.assign({'Content-Type':'application/json'}, auth ? {Authorization:'Bearer '+auth.token} : {}),
+    body: body ? JSON.stringify(body) : undefined });
+  const j = await r.json().catch(()=>({}));
+  if (!r.ok) { const e = new Error(j.error || "Can't reach the server"); e.status = r.status; throw e; }
+  return j;
+}
+function queueSync(k, on){ if (!auth) return; const p = store.get('kpending', {}); p[k] = on; store.set('kpending', p); flush(); }
+let flushing = false;
+async function flush(){
+  if (!auth || flushing) return;
+  const pend = store.get('kpending', {}), ks = Object.keys(pend); if (!ks.length) return;
+  flushing = true;
+  try {
+    await api('/api/memo', { add: ks.filter(k=>pend[k]), del: ks.filter(k=>!pend[k]) });
+    const n2 = store.get('kpending', {}); ks.forEach(k=>{ if (n2[k]===pend[k]) delete n2[k]; }); store.set('kpending', n2);
+  } catch(e){ if (e.status===401) logout(true); }
+  flushing = false;
+  if (Object.keys(store.get('kpending', {})).length && auth) setTimeout(flush, 15000);
+}
+async function pull(){
+  if (!auth) return;
+  try {
+    await flush();
+    const j = await api('/api/memo'), pend = store.get('kpending', {});
+    memo = new Set((j.words||[]).filter(w => w.startsWith('k:')));
+    Object.keys(pend).forEach(k=> pend[k] ? memo.add(k) : memo.delete(k));
+    store.set(memoKey(), [...memo]); renderAll();
+  } catch(e){ if (e.status===401) logout(true); }
+}
+function askBox(o){
+  return new Promise(res => {
+    dlgEmoji.textContent = o.emoji || '🤔'; dlgTitle.textContent = o.title || ''; dlgMsg.textContent = o.msg || '';
+    dlgYes.textContent = o.ok || 'OK'; dlgNo.textContent = o.cancel || 'Cancel';
+    dlgYes.className = 'flex-1 py-3 rounded-2xl text-white font-bold shadow bounce ' + (o.color || 'bg-rose-500');
+    dlg.classList.remove('hidden'); dlgBox.classList.remove('pop'); void dlgBox.offsetWidth; dlgBox.classList.add('pop');
+    const done = v => { dlg.classList.add('hidden'); dlgYes.onclick = dlgNo.onclick = dlg.onclick = null; res(v); };
+    dlgYes.onclick = () => done(true); dlgNo.onclick = () => done(false);
+    dlg.onclick = e => { if (e.target === dlg) done(false); };
+  });
+}
+let toastT; const toast_ = document.getElementById('toast');
+function toast(t){ toast_.textContent = t; toast_.classList.remove('hidden'); clearTimeout(toastT); toastT = setTimeout(() => toast_.classList.add('hidden'), 2000); }
+function renderUser(){ btnUser.textContent = auth ? '👤 ' + auth.nick : '🔑 Log in'; }
+function logout(expired){
+  if (auth) api('/api/logout', {}).catch(()=>{});
+  auth = null; store.set('auth', null); store.set('kpending', {}); store.set('kqpending', []); store.set('kqplog', []); qReload();
+  memo = loadMemo(); renderUser(); renderAll();
+  if (!quiz.classList.contains('hidden') && !QZ) qRenderSetup();
+  if (expired) openLogin('Please log in again');
+}
+let signup = false;
+function setMode(){ lmTitle.textContent = signup ? 'Sign up' : 'Log in'; lmGo.textContent = signup ? 'Sign up & start!' : 'Log in';
+  lmSwitch.textContent = signup ? 'Already have an account? Log in' : 'New here? Sign up'; lmMsg.textContent=''; }
+function openLogin(msg, info){ signup=false; setMode(); lmMsg.textContent = msg||''; lmMsg.className = 'min-h-[18px] text-xs font-semibold mb-2 ' + (info ? 'text-sky-500' : 'text-rose-500'); loginModal.classList.remove('hidden'); }
+window.openLogin = openLogin;
+btnUser.onclick = async () => {
+  if (!auth) return openLogin();
+  const nick = auth.nick;
+  if (await askBox({ emoji:'👋', title: `Log out, ${nick}?`, msg:'Your learned sentences and quiz scores are saved to your account.\nLog in again to pick up where you left off.', ok:'Log out', cancel:'Keep studying' })) {
+    logout(); toast(`👋 See you soon, ${nick}!`);
+  }
+};
+lmSwitch.onclick = () => { signup = !signup; setMode(); };
+lmClose.onclick = () => loginModal.classList.add('hidden');
+lmPw.onkeydown = e => { if (e.key==='Enter') lmGo.click(); };
+lmGo.onclick = async () => {
+  const nick = lmNick.value.trim(), pw = lmPw.value;
+  if (!/^[가-힣a-zA-Z0-9_]{2,12}$/.test(nick)) { lmMsg.textContent='Nickname: 2-12 letters or numbers'; return; }
+  if (pw.length < 4) { lmMsg.textContent='Password: 4 characters or more'; return; }
+  lmGo.disabled = true; lmMsg.textContent = '';
+  try {
+    const j = await api(signup ? '/api/signup' : '/api/login', { nick, pw });
+    auth = { token: j.token, nick: j.nick }; store.set('auth', auth);
+    memo = loadMemo();
+    loginModal.classList.add('hidden'); lmPw.value=''; renderUser(); renderAll(); pull(); qReload(); qPull(); toast(`🎉 Welcome, ${auth.nick}!`);
+    if (!quiz.classList.contains('hidden') && !QZ) qRenderSetup();
+  } catch(e){ lmMsg.textContent = e.message; }
+  lmGo.disabled = false;
+};
+window.addEventListener('online', () => { flush(); qFlush(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { pull(); qPull(); } });
+
+// ================= Quiz =================
+const LOGTAG = '[Korean] ';
+const qKey = () => 'kquiz_' + (auth ? auth.nick.toLowerCase() : '');
+const qLogKey = () => 'kqlogs_' + (auth ? auth.nick.toLowerCase() : '');
+let qres = auth ? store.get(qKey(), {}) : {};
+function qReload(){ qres = auth ? store.get(qKey(), {}) : {}; }
+const qs = { st:0, m:1 };
+let QZ = null;
+const shuffle = a => { for (let i=a.length-1;i>0;i--){ const j=Math.random()*(i+1)|0; [a[i],a[j]]=[a[j],a[i]]; } return a; };
+const qStageList = () => qs.st<0 ? STAGES.map((_,i)=>i) : [qs.st];
+function qPool(){
+  const out = [];
+  qStageList().forEach(si => {
+    const D = data(si); if (!D) return;
+    const a = qs.m>0 ? dayIndex(qs.m,1) : 0, b = qs.m>0 ? a + MD[qs.m-1] : 365;
+    for (let d=a; d<b; d++) { const s = D.s[d]; if (s) out.push({ s, si, d }); }
+  });
+  return out;
+}
+const isWrong = it => { const r = qres[sid(it.si,it.d)]; return r && r[2]===0; };
+const qTitle = () => (qs.st<0 ? 'All levels' : STAGES[qs.st].name) + ' · ' + (qs.m>0 ? MONL[qs.m-1] : 'Whole year');
+function qChip(on, txt, fn, col){ return `<button onclick="${fn}" class="px-2 py-2 rounded-2xl text-xs font-bold bounce leading-tight ${on ? col+' text-white shadow' : 'bg-white text-slate-500 border border-slate-200'}">${txt}</button>`; }
+window.qSet = (k, v) => { qs[k] = v; qRenderSetup(); };
+function qTime(at){ if(!at) return ''; const d = new Date(/[TZ]/.test(at) ? at : at.replace(' ','T')+'Z'); return `${MON[d.getMonth()]} ${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`; }
+function qRenderSetup(){
+  qStages.innerHTML = qChip(qs.st<0, '🌈<br>All', "qSet('st',-1)", 'bg-purple-500') + STAGES.map((S,i) => qChip(qs.st===i, S.emoji+'<br>'+S.name, `qSet('st',${i})`, S.color)).join('');
+  qMonthAll.innerHTML = qChip(qs.m===0, '📅 Whole year', "qSet('m',0)", 'bg-indigo-500').replace('px-2 py-2','w-full px-2 py-2');
+  qMonths.innerHTML = MON.map((n,i) => qChip(qs.m===i+1, n, `qSet('m',${i+1})`, 'bg-rose-400')).join('');
+  qNumChips.innerHTML = [10,20,30,50].map(n => `<button onclick="qNum.value=${n}" class="flex-1 py-2 rounded-2xl bg-rose-50 text-rose-500 text-xs font-bold bounce">${n}</button>`).join('');
+  qInfo.textContent = 'Loading sentences…'; qStart.disabled = qWrongBtn.disabled = true;
+  Promise.all(qStageList().map(loadStage)).then(() => {
+    const pool = qPool(), wrong = pool.filter(isWrong).length;
+    qInfo.innerHTML = `${qTitle()} · <span class="text-rose-500">${pool.length}</span> sentences · <span class="text-amber-600">${wrong}</span> missed`;
+    qNum.placeholder = `All (${pool.length})`;
+    qStart.disabled = !pool.length; qStart.classList.toggle('opacity-40', !pool.length);
+    qWrongBtn.disabled = !wrong; qWrongBtn.classList.toggle('opacity-40', !wrong); qWrongBtn.classList.toggle('hidden', !auth);
+    qWrongBtn.textContent = `❌ Retry only the ones I missed (${wrong})`;
+  });
+  const logs = auth ? store.get(qLogKey(), []) : [];
+  qLogs.innerHTML = !auth ? `<button onclick="openLogin('Log in to save your scores and missed questions 😊', true)" class="text-[11px] font-bold text-sky-500 underline text-left">🔑 Log in to save your scores and missed questions</button>` : logs.length ? logs.slice(0,8).map(l => {
+    const pct = l.total ? Math.round(l.correct/l.total*100) : 0;
+    return `<div class="flex items-center gap-2 text-[11px] font-semibold text-slate-500 bg-white rounded-xl px-3 py-1.5">
+      <span class="text-slate-300 w-[82px]">${qTime(l.at)}</span><span class="flex-1 truncate">${esc(l.title)}</span>
+      <span class="font-bold ${pct>=80?'text-emerald-600':pct>=50?'text-amber-600':'text-rose-500'}">${l.correct}/${l.total}</span></div>`; }).join('')
+    : '<div class="text-[11px] font-semibold text-slate-400">No scores yet</div>';
+}
+function qPanel(name){ ['qSetup','qPlay','qEnd'].forEach(id => document.getElementById(id).classList.toggle('hidden', id!==name)); quiz.scrollTop = 0; }
+function qOpen(){ qs.st = st; qs.m = mon; QZ = null; quiz.classList.remove('hidden'); document.body.style.overflow='hidden'; qPanel('qSetup'); qRenderSetup(); if (auth) qPull(); }
+function qCloseAll(){ stopAudio(); quiz.classList.add('hidden'); document.body.style.overflow=''; QZ = null; renderAll(); }
+window.weekQuiz = (a, d) => {
+  const list = []; for (let i=a; i<=d; i++) { const s = sentOf(st,i); if (s) list.push({ s, si:st, d:i }); }
+  quiz.classList.remove('hidden'); document.body.style.overflow='hidden';
+  qBegin(shuffle(list), `${STAGES[st].name} · Week ${Math.floor(a/7)+1}`);
+};
+const koWords = s => s.split(' ');
+function qMakeType(it){
+  const types = STAGES[it.si].qt.filter(t => !(t==='order' && (koWords(it.s[0]).length < 2 || koWords(it.s[0]).length > 9)));
+  return types.length ? types[Math.random()*types.length|0] : 'mean';
+}
+function qDistract(it, n, field){
+  const D = data(it.si), out = new Set([it.s[field]]), res = [];
+  for (let tries=0; res.length < n && tries < 300; tries++) {
+    const s = D.s[Math.random()*365|0]; if (s && !out.has(s[field])) { out.add(s[field]); res.push(s); }
+  }
+  return res;
+}
+function qBegin(list, title){
+  if (!list.length) return;
+  QZ = { list, i:0, res:[], title };
+  document.activeElement && document.activeElement.blur();
+  qPanel('qPlay'); qShow();
+}
+function qStartFrom(wrongOnly){
+  let pool = qPool(); if (wrongOnly) pool = pool.filter(isWrong);
+  if (!pool.length) return;
+  const n = Math.max(1, Math.min(parseInt(qNum.value) || pool.length, pool.length));
+  qBegin(shuffle(pool).slice(0, n), qTitle() + (wrongOnly ? ' (missed)' : ''));
+}
+const qCur = () => QZ.list[QZ.i];
+const qSayCur = () => { const it = qCur(); saySent(it.si, it.d); };
+function qShow(){
+  const it = qCur(), s = it.s, t = qMakeType(it);
+  Object.assign(QZ, { t, tries:0, hint:false, lock:false, pick:[] });
+  qProg.textContent = `${QZ.i+1} / ${QZ.list.length}`;
+  qBar.style.width = (QZ.i / QZ.list.length * 100) + '%';
+  qScore.textContent = `⭕ ${QZ.res.filter(r=>r[1]).length}`;
+  qWhere.textContent = `${STAGES[it.si].name} · ${mdOf(it.d)}`;
+  qType.textContent = QT[t][0]; qType.className = 'text-[10px] font-bold text-white px-2 py-0.5 rounded-full ' + QT[t][1];
+  qMsg.textContent = ''; qMsg.className = 'min-h-[1.5rem] text-sm font-bold text-center';
+  qSlots.innerHTML = ''; qSub.textContent = '';
+  if (t === 'listen') {
+    qPic.innerHTML = `<button onclick="qSayCur()" class="w-24 h-24 rounded-full bg-gradient-to-br from-sky-400 to-indigo-500 text-5xl shadow-lg bounce pop">🎧</button>`;
+    qAsk.textContent = 'Listen and choose the meaning';
+    QZ.opts = shuffle([s, ...qDistract(it, 3, 1)]).map(x => ({ html: `<span class="text-2xl">${x[2]||'💬'}</span><span>${esc(x[1])}</span>`, ok: x === s }));
+    setTimeout(() => { if (QZ && qCur() === it) qSayCur(); }, 350);
+  } else if (t === 'mean') {
+    qPic.innerHTML = `<div class="text-5xl leading-none pop">🤔</div>`;
+    qAsk.innerHTML = `<span class="ko font-black text-slate-800">${esc(s[0])}</span>`;
+    qSub.textContent = s[3];
+    QZ.opts = shuffle([s, ...qDistract(it, 3, 1)]).map(x => ({ html: `<span>${esc(x[1])}</span>`, ok: x === s }));
+  } else if (t === 'ko') {
+    qPic.innerHTML = `<div class="text-5xl leading-none pop">${s[2]||'💬'}</div>`;
+    qAsk.textContent = s[1];
+    qSub.textContent = 'Choose the right Korean sentence';
+    QZ.opts = shuffle([s, ...qDistract(it, 3, 0)]).map(x => ({ html: `<span class="ko">${esc(x[0])}</span>`, ok: x === s }));
+  } else {   // order
+    qPic.innerHTML = `<div class="text-5xl leading-none pop">${s[2]||'🧩'}</div>`;
+    qAsk.textContent = s[1];
+    qSub.textContent = 'Tap the words in the right order';
+    QZ.words = koWords(s[0]);
+    let order = shuffle(QZ.words.map((w,i)=>i));
+    if (QZ.words.length > 1 && order.every((v,i)=>v===i)) order.reverse();
+    QZ.chips = order;
+  }
+  qRenderOpts();
+}
+function qRenderOpts(state){
+  if (QZ.t === 'order') {
+    const used = new Set(QZ.pick);
+    qSlots.innerHTML = `<div class="min-h-[3.5rem] w-full rounded-2xl border-2 border-dashed ${state==='ok'?'border-emerald-400 bg-emerald-50':state==='bad'?'border-rose-400 bg-rose-50':'border-slate-200 bg-slate-50'} p-2 flex flex-wrap gap-1.5 justify-center items-center">
+      ${QZ.pick.length ? QZ.pick.map((wi,j) => `<button onclick="qUnpick(${j})" class="px-2.5 py-1.5 rounded-xl bg-white border-2 border-violet-300 ko font-bold text-lg text-slate-700 bounce">${esc(QZ.words[wi])}</button>`).join('') : '<span class="text-xs font-semibold text-slate-300">Your sentence will appear here</span>'}</div>`;
+    qOpts.innerHTML = `<div class="bg-white/90 rounded-[1.5rem] p-3 shadow-lg flex flex-wrap gap-2 justify-center">
+      ${QZ.chips.map(wi => `<button onclick="qPick(${wi})" ${used.has(wi)||QZ.lock?'disabled':''} class="px-3 py-2 rounded-xl border-b-4 ko font-bold text-lg bounce ${used.has(wi)?'bg-slate-100 border-slate-200 text-slate-300':'bg-violet-50 border-violet-200 text-violet-700'}">${esc(QZ.words[wi])}</button>`).join('')}</div>
+      <button onclick="qCheck()" class="w-full h-12 rounded-xl bg-rose-500 border-b-4 border-rose-700 text-white font-bold text-lg bounce">${QZ.lock==='next' ? 'Next ▶' : 'Check ✔'}</button>`;
+    return;
+  }
+  qOpts.innerHTML = QZ.opts.map((o,i) => {
+    let cls = 'bg-white border-slate-200 text-slate-700';
+    if (o.off) cls = 'bg-slate-100 border-slate-100 text-slate-300 line-through';
+    if (o.bad) cls = 'bg-rose-50 border-rose-300 text-rose-400 line-through';
+    if (o.ok && (state==='ok' || state==='show')) cls = 'bg-emerald-50 border-emerald-400 text-emerald-700';
+    return `<button onclick="qPickOpt(${i})" ${o.off||o.bad||QZ.lock?'disabled':''} class="w-full min-h-[3.5rem] px-4 py-2.5 rounded-2xl border-2 border-b-4 ${cls} font-bold text-base flex items-center gap-3 text-left bounce shadow-sm"><span class="w-6 h-6 shrink-0 rounded-full bg-slate-100 text-slate-400 text-xs flex items-center justify-center">${i+1}</span>${o.html}</button>`;
+  }).join('') + (QZ.lock==='next' ? `<button onclick="qNext()" class="w-full h-12 rounded-xl bg-rose-500 border-b-4 border-rose-700 text-white font-bold text-lg bounce">Next ▶</button>` : '');
+}
+function qShake(){ qCard.classList.remove('shake'); void qCard.offsetWidth; qCard.classList.add('shake'); }
+function qGood(){
+  const ok = !QZ.hint; qRecord(ok); QZ.lock = true;
+  const s = qCur().s;
+  qMsg.innerHTML = (ok ? ['🎉 Correct!','👏 Great job!','🌟 Perfect!'][Math.random()*3|0] : '⭕ Correct! (you used a hint, so it goes on your retry list)') +
+    `<br><span class="ko text-base text-slate-700">${esc(s[0])}</span><br><span class="text-xs text-slate-400">${esc(s[1])}</span>`;
+  qMsg.className = 'min-h-[1.5rem] text-sm font-bold text-center text-emerald-600';
+  qSayCur();
+  const it = qCur();
+  setTimeout(() => { if (QZ && qCur() === it) qNext(); }, ok ? 2200 : 2800);
+}
+function qBad(reveal){
+  if (++QZ.tries < 2 && !reveal) {
+    qShake(); qMsg.textContent = '😮 So close! Try once more?'; qMsg.className = 'min-h-[1.5rem] text-sm font-bold text-center text-rose-500';
+    return false;
+  }
+  qRecord(false); QZ.lock = 'next'; qSayCur();
+  const s = qCur().s;
+  qMsg.innerHTML = `Answer: <span class="ko text-base text-amber-600">${esc(s[0])}</span><br><span class="text-xs text-slate-500">${esc(s[3])} · ${esc(s[1])}</span>`;
+  qMsg.className = 'min-h-[1.5rem] text-sm font-bold text-center text-slate-600';
+  return true;
+}
+window.qPickOpt = i => {
+  if (!QZ || QZ.lock) return;
+  const o = QZ.opts[i];
+  if (o.ok) { qRenderOpts('ok'); qGood(); qRenderOpts('ok'); }
+  else { o.bad = true; if (qBad()) qRenderOpts('show'); else qRenderOpts(); }
+};
+window.qPick = wi => { if (!QZ || QZ.lock || QZ.pick.includes(wi)) return; QZ.pick.push(wi); sayKo(QZ.words[wi].replace(/[.,!?]/g,'')); qRenderOpts(); if (QZ.pick.length === QZ.words.length) qCheck(); };
+window.qUnpick = j => { if (!QZ || QZ.lock) return; QZ.pick.splice(j, 1); qRenderOpts(); };
+window.qCheck = () => {
+  if (!QZ) return;
+  if (QZ.lock === 'next') return qNext();
+  if (QZ.lock || QZ.t !== 'order') return;
+  if (QZ.pick.length < QZ.words.length) { qMsg.textContent = 'Tap all the words first ✏️'; qMsg.className='min-h-[1.5rem] text-sm font-bold text-center text-slate-400'; qShake(); return; }
+  const made = QZ.pick.map(i => QZ.words[i]).join(' ');
+  if (made === QZ.words.join(' ')) { QZ.lock = true; qRenderOpts('ok'); qGood(); }
+  else {
+    if (qBad()) { QZ.pick = QZ.words.map((_,i)=>i); qRenderOpts('show'); }
+    else { qRenderOpts('bad'); QZ.lock = true; const it = qCur(); setTimeout(() => { if (!QZ || qCur() !== it || QZ.lock !== true) return; QZ.pick = []; QZ.lock = false; qRenderOpts(); }, 800); }
+  }
+};
+window.qNext = () => { if (!QZ) return; QZ.i++; if (QZ.i >= QZ.list.length) return qFinish(); qShow(); };
+window.qSayCur = qSayCur;
+function qHintFn(){
+  if (!QZ || QZ.lock) return;
+  if (QZ.t === 'order') {
+    let k = 0; while (k < QZ.pick.length && QZ.words[QZ.pick[k]] === QZ.words[k]) k++;
+    if (k >= QZ.words.length) return;
+    QZ.pick = QZ.words.map((_,i)=>i).slice(0, k+1); QZ.hint = true; qRenderOpts(); return;
+  }
+  const wrong = QZ.opts.filter(o => !o.ok && !o.off && !o.bad);
+  if (wrong.length <= 1) return toast('💡 It\'s one of these two!');
+  wrong[Math.random()*wrong.length|0].off = true; QZ.hint = true; qRenderOpts();
+}
+function qRecord(ok){
+  const it = qCur(), k = sid(it.si,it.d);
+  QZ.res.push([it, ok]);
+  if (!auth) return;
+  const r = qres[k] || [0,0,null]; if (ok) r[0]++; else r[1]++; r[2] = ok ? 1 : 0; qres[k] = r; store.set(qKey(), qres);
+  { const pq = store.get('kqpending', []); pq.push([k, ok?1:0]); store.set('kqpending', pq); qFlush(); }
+  if (ok && !memo.has(k)) { memo.add(k); store.set(memoKey(), [...memo]); queueSync(k, true); }
+}
+function qFinish(){
+  stopAudio();
+  const t = QZ.res.length, c = QZ.res.filter(r=>r[1]).length;
+  if (!t) { QZ = null; qPanel('qSetup'); qRenderSetup(); return; }
+  const log = { title: LOGTAG + QZ.title, total: t, correct: c };
+  if (auth) { const logs = store.get(qLogKey(), []); logs.unshift({ at: new Date().toISOString(), title: QZ.title, total: t, correct: c }); store.set(qLogKey(), logs.slice(0,30)); }
+  if (auth) { const pl = store.get('kqplog', []); pl.push(log); store.set('kqplog', pl); qFlush(); }
+  const pct = Math.round(c/t*100), wrong = QZ.res.filter(r=>!r[1]).map(r=>r[0]);
+  const face = pct===100 ? '🏆' : pct>=80 ? '🥳' : pct>=50 ? '😊' : '💪';
+  const msg = pct===100 ? 'Perfect score! 대단해요!' : pct>=80 ? 'Great job! 잘했어요!' : pct>=50 ? 'Nice! Keep going!' : 'Retry the ones you missed. 화이팅!';
+  QZ.wrong = wrong;
+  qEnd.innerHTML = `
+    <div class="bg-white rounded-[2rem] shadow-xl p-6 border-4 border-rose-200 flex flex-col items-center gap-2 pop">
+      <div class="text-7xl wob">${face}</div>
+      <div class="text-xs font-bold text-slate-400">${esc(QZ.title)}</div>
+      <div class="text-4xl font-bold text-rose-500">${c} / ${t}</div>
+      <div class="text-sm font-bold text-slate-600">${msg}</div>
+      <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden mt-1"><div class="h-full bg-gradient-to-r from-emerald-400 to-teal-500" style="width:${pct}%"></div></div>
+      ${!auth ? '<div class="text-[11px] font-semibold text-amber-600 mt-1">Log in to save your score and missed questions</div>' : ''}
+    </div>
+    <div class="flex flex-col gap-2">
+      ${wrong.length ? `<button onclick="qRetryWrong()" class="w-full py-3.5 rounded-2xl bg-amber-400 text-white font-bold text-lg shadow bounce">❌ Retry the ${wrong.length} you missed</button>` : ''}
+      <button onclick="qPanel('qSetup'); QZ=null; qRenderSetup();" class="w-full py-3 rounded-2xl bg-rose-500 text-white font-bold bounce">🔁 Take another quiz</button>
+    </div>
+    <div class="bg-white rounded-[2rem] shadow p-4 flex flex-col gap-1.5">
+      ${QZ.res.map(([it,ok]) => `<div class="flex items-center gap-2 p-2 rounded-2xl ${ok?'bg-emerald-50':'bg-rose-50'}">
+        <span>${ok?'⭕':'❌'}</span><span class="text-xl">${it.s[2]||'💬'}</span>
+        <div class="flex-1 min-w-0"><div class="ko font-bold text-slate-700 leading-tight">${esc(it.s[0])}</div><div class="text-[11px] font-semibold text-slate-500 truncate">${esc(it.s[1])}</div></div>
+        <button onclick="saySent(${it.si},${it.d})" class="w-8 h-8 rounded-xl bg-white text-sky-500 bounce shrink-0">🔊</button></div>`).join('')}
+    </div>`;
+  qPanel('qEnd');
+}
+window.qRetryWrong = () => { if (QZ && QZ.wrong) qBegin(shuffle(QZ.wrong.slice()), QZ.title.replace(/ \(missed\)$/,'') + ' (missed)'); };
+window.qPanel = qPanel; window.qRenderSetup = qRenderSetup;
+let qFlushing = false;
+async function qFlush(){
+  if (!auth || qFlushing) return;
+  const pq = store.get('kqpending', []), pl = store.get('kqplog', []);
+  if (!pq.length && !pl.length) return;
+  qFlushing = true;
+  try {
+    await api('/api/quiz', { results: pq, logs: pl });
+    store.set('kqpending', store.get('kqpending', []).slice(pq.length));
+    store.set('kqplog', store.get('kqplog', []).slice(pl.length));
+  } catch(e){ if (e.status===401) logout(true); else setTimeout(qFlush, 15000); }
+  qFlushing = false;
+  if (auth && (store.get('kqpending', []).length || store.get('kqplog', []).length)) setTimeout(qFlush, 500);
+}
+async function qPull(){
+  if (!auth) return;
+  try {
+    await qFlush();
+    const j = await api('/api/quiz');
+    qres = {}; Object.entries(j.words || {}).forEach(([k,v]) => { if (k.startsWith('k:')) qres[k] = v; });
+    store.get('kqpending', []).forEach(([k,ok]) => { const r = qres[k] || [0,0,null]; if (ok) r[0]++; else r[1]++; r[2] = ok; qres[k] = r; });
+    store.set(qKey(), qres);
+    store.set(qLogKey(), (j.logs||[]).filter(l => (l.title||'').startsWith(LOGTAG)).map(l => ({ title:l.title.slice(LOGTAG.length), total:l.total, correct:l.correct, at:l.created_at })));
+    if (!quiz.classList.contains('hidden') && !QZ) qRenderSetup();
+  } catch(e){ if (e.status===401) logout(true); }
+}
+btnQuiz.onclick = qOpen;
+qClose.onclick = qCloseAll;
+qStart.onclick = () => qStartFrom(false);
+qWrongBtn.onclick = () => qStartFrom(true);
+qQuit.onclick = async () => { if (await askBox({ emoji:'🤔', title:'Quit the quiz?', msg:'Questions you answered so far will still be scored.', ok:'Quit', cancel:'Keep going' })) qFinish(); };
+qSay.onclick = () => QZ && qSayCur();
+qHint.onclick = qHintFn;
+
+// ================= Dictionary (English → Korean, shares the Daily English word data) =================
+const DICT_BASES = ['../english/word/', '/english/word/', 'https://vusana-ai.github.io/english/word/'];
+let dictBase = store.get('kdictBase', null);
+const dictLoading = {};
+const D = { letter: null, list: [], shown: 0, cur: null };
+const POS = { '명':'noun','동':'verb','형':'adjective','부':'adverb','전':'preposition','접':'conjunction','대':'pronoun','한':'determiner','감':'interjection','수':'number','관':'article','조':'auxiliary' };
+const POSC = { '명':'bg-sky-100 text-sky-700','동':'bg-rose-100 text-rose-600','형':'bg-amber-100 text-amber-700','부':'bg-emerald-100 text-emerald-700' };
+const posTag = p => `<span class="inline-block shrink-0 px-2 py-0.5 text-[10px] rounded-full font-bold ${POSC[p]||'bg-slate-100 text-slate-500'}">${POS[p]||'other'}</span>`;
+function loadLetter(L){
+  L = L.toUpperCase();
+  if ((window.WORD_DICT||{})[L]) return Promise.resolve(window.WORD_DICT[L]);
+  if (dictLoading[L]) return dictLoading[L];
+  const bases = dictBase ? [dictBase, ...DICT_BASES.filter(b=>b!==dictBase)] : DICT_BASES;
+  dictLoading[L] = new Promise(res => {
+    let i = 0;
+    const tryNext = () => {
+      if (i >= bases.length) { dictLoading[L] = null; return res(null); }
+      const b = bases[i++], sc = document.createElement('script');
+      sc.src = `${b}word_${L.toLowerCase()}.js`;
+      sc.onload = () => { if ((window.WORD_DICT||{})[L]) { dictBase = b; store.set('kdictBase', b); res(window.WORD_DICT[L]); } else tryNext(); };
+      sc.onerror = () => { sc.remove(); tryNext(); };
+      document.head.appendChild(sc);
+    };
+    tryNext();
+  });
+  return dictLoading[L];
+}
+// Korean meanings of a dictionary row: [[pos, "뜻1, 뜻2"], ...] or just r[1]
+const meanings = r => (r[4] && r[4].length) ? r[4] : (r[1] ? [['', r[1]]] : []);
+const firstKo = r => { const m = meanings(r)[0]; return m ? m[1].split(/[,·/(]/)[0].trim() : ''; };
+function dictCardHTML(r){
+  const ms = meanings(r);
+  const rows = ms.length ? ms.map(([p, m]) => {
+    const words = m.split(/\s*,\s*/).filter(Boolean);
+    return `<div class="w-full flex flex-col gap-1.5">${p ? `<div>${posTag(p)}</div>` : ''}
+      ${words.map(w => `<button onclick="sayKo('${jq(w.replace(/\(.*?\)/g,'').trim())}')" class="w-full flex items-center gap-3 px-3 py-2 rounded-2xl bg-slate-50 border border-slate-100 bounce text-left">
+        <span class="ko font-black text-xl text-slate-800">${esc(w)}</span><span class="flex-1 text-xs font-semibold text-rose-400 italic truncate">${esc(romanize(w.replace(/\(.*?\)/g,'')))}</span><span class="text-sky-500">🔊</span></button>`).join('')}</div>`;
+  }).join('') : `<div class="text-sm font-bold text-slate-400">No Korean meaning yet</div>`;
+  const k = firstKo(r);
+  return `<div class="pop rounded-[2rem] bg-white shadow-xl border-4 border-sky-200 p-5 flex flex-col items-center gap-3">
+    ${r[2] ? `<div class="text-6xl leading-none">${r[2]}</div>` : ''}
+    <div class="text-3xl font-bold text-slate-700 tracking-wide text-center">${esc(r[0])}</div>
+    ${rows}
+    ${k ? `<button onclick="sayKo('${jq(k)}')" class="w-full py-3 rounded-2xl bg-gradient-to-r from-sky-400 to-indigo-500 text-white font-bold text-lg bounce shadow">🔊 Listen</button>` : ''}
+  </div>`;
+}
+function dShow(r){ D.cur = r; dCard.innerHTML = r ? dictCardHTML(r) : ''; if (r) dict.scrollTo({top:0, behavior:'smooth'}); }
+function dRow(r){
+  const k = r[0].toLowerCase(), m = meanings(r).map(x=>x[1]).join(' / ');
+  return `<button onclick="dPick('${jq(k)}')" class="w-full text-left flex items-center gap-2 p-2 rounded-2xl bg-white/90 border border-white bounce">
+    <span class="w-8 text-center text-xl">${r[2]||'🔤'}</span>
+    <div class="flex-1 min-w-0"><div class="font-bold text-slate-700 leading-tight">${esc(r[0])}</div>
+    <div class="ko text-[12px] font-bold text-slate-500 truncate">${esc(m)}</div></div></button>`;
+}
+function dRenderList(){ dList.innerHTML = D.list.slice(0, D.shown).map(dRow).join(''); dMore.classList.toggle('hidden', D.list.length <= D.shown); }
+window.dPick = k => { const L = k[0].toUpperCase(), arr = (window.WORD_DICT||{})[L] || []; dShow(arr.find(r => r[0].toLowerCase() === k)); };
+function dRenderLetters(){
+  dLetters.innerHTML = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(L =>
+    `<button onclick="dLetter('${L}')" class="h-10 rounded-xl font-bold text-lg bounce ${D.letter===L?'bg-sky-500 text-white shadow':'bg-white text-sky-500'}">${L}</button>`).join('');
+}
+window.dLetter = async L => {
+  D.letter = L; dRenderLetters(); dInfo.textContent = `Loading ${L} words…`; dList.innerHTML = ''; dMore.classList.add('hidden');
+  const arr = await loadLetter(L);
+  if (D.letter !== L) return;
+  if (!arr) { dInfo.textContent = `Couldn't load ${L} words (check your connection)`; return; }
+  D.list = arr.filter(r => meanings(r).length); D.shown = 60;
+  dInfo.textContent = `${D.list.length.toLocaleString()} words starting with ${L}`;
+  dRenderList();
+};
+async function dDoSearch(){
+  const q = dSearch.value.trim().toLowerCase();
+  if (!q) return;
+  if (!/^[a-z]/.test(q)) { dInfo.textContent = 'Please type an English word'; return; }
+  const L = q[0].toUpperCase(); dInfo.textContent = 'Searching…';
+  const arr = await loadLetter(L);
+  if (!arr) { dInfo.textContent = `Couldn't load ${L} words`; dShow(null); return; }
+  const exact = arr.find(r => r[0].toLowerCase() === q);
+  D.list = arr.filter(r => r[0].toLowerCase().startsWith(q) && r[0].toLowerCase() !== q && meanings(r).length); D.shown = 60; D.letter = L; dRenderLetters();
+  dShow(exact || null);
+  dInfo.textContent = exact ? (D.list.length ? `${D.list.length} more words starting with "${q}"` : '') : `"${q}" not found. ${D.list.length} similar words`;
+  dRenderList();
+}
+function dOpen(){ dict.classList.remove('hidden'); document.body.style.overflow='hidden'; dRenderLetters(); if (!D.letter && !D.cur) dLetter('A'); }
+btnDict.onclick = dOpen;
+dClose.onclick = () => { stopAudio(); dict.classList.add('hidden'); document.body.style.overflow=''; };
+dGo.onclick = dDoSearch;
+dSearch.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); dSearch.blur(); dDoSearch(); } };
+let dTimer; dSearch.oninput = () => { clearTimeout(dTimer); dTimer = setTimeout(() => { if (dSearch.value.trim().length >= 2) dDoSearch(); }, 350); };
+dMore.onclick = () => { D.shown += 120; dRenderList(); };
+
+// ---------- daily reminder (Android app: AndroidAlarm) ----------
+const NT_TITLE = '🇰🇷 Daily Korean', NT_BODY = "Time for today's Korean sentence! 화이팅!";
+let ntOn = store.get('knotifyOn', false);
+function ntRender(){
+  ntToggle.className = 'w-full flex items-center justify-between p-3 rounded-2xl border-2 mb-3 bounce ' + (ntOn ? 'border-sky-300 bg-sky-50' : 'border-slate-100 bg-slate-50');
+  ntToggle.innerHTML = `<span class="font-bold text-sm ${ntOn?'text-sky-600':'text-slate-400'}">${ntOn?'Reminder on':'Reminder off'}</span>
+    <span class="w-12 h-7 rounded-full p-1 transition-colors ${ntOn?'bg-sky-400':'bg-slate-300'}"><span class="block w-5 h-5 rounded-full bg-white shadow transition-transform ${ntOn?'translate-x-5':''}"></span></span>`;
+  ntBody.style.opacity = ntOn ? 1 : .4; ntTime.disabled = !ntOn;
+  ntChips.innerHTML = ['07:00','12:00','19:00','21:00'].map(t => `<button onclick="ntTime.value='${t}'" class="py-1.5 rounded-xl bg-sky-50 text-sky-600 text-xs font-bold bounce">${t}</button>`).join('');
+  ntMsg.textContent = window.AndroidAlarm ? '' : '💡 Reminders work in the Android app';
+}
+function ntBtn(){ const t = store.get('knotifyTime', '19:00'); btnNotify.textContent = ntOn ? '🔔 ' + t : '🔔 Alert'; }
+btnNotify.onclick = () => { ntTime.value = store.get('knotifyTime', '19:00'); ntRender(); notifyModal.classList.remove('hidden'); };
+ntClose.onclick = () => notifyModal.classList.add('hidden');
+notifyModal.onclick = e => { if (e.target === notifyModal) notifyModal.classList.add('hidden'); };
+ntToggle.onclick = () => { ntOn = !ntOn; ntRender(); };
+ntSave.onclick = () => {
+  const t = ntTime.value || '19:00', [h,m] = t.split(':').map(Number);
+  store.set('knotifyOn', ntOn); store.set('knotifyTime', t);
+  try { if (window.AndroidAlarm) { if (ntOn) AndroidAlarm.set(h, m, NT_TITLE, NT_BODY); else AndroidAlarm.cancel(); } } catch(e){}
+  notifyModal.classList.add('hidden'); ntBtn();
+  toast(ntOn ? `🔔 We'll remind you every day at ${t}` : '🔕 Reminder turned off');
+};
+
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
+renderUser(); ntBtn();
+go();
+if (auth) { pull(); qPull(); } else if (!store.get('kaskedLogin', false)) { store.set('kaskedLogin', true); openLogin(); }
+</script>
+</body>
+</html>
