@@ -581,7 +581,7 @@ function logout(expired){
 let signup = false;
 function setMode(){ lmTitle.textContent = signup ? 'Sign up' : 'Log in'; lmGo.textContent = signup ? 'Sign up & start!' : 'Log in';
   lmSwitch.textContent = signup ? 'Already have an account? Log in' : 'New here? Sign up'; lmMsg.textContent=''; }
-function openLogin(msg, info){ signup=false; setMode(); lmMsg.textContent = msg||''; lmMsg.className = 'min-h-[18px] text-xs font-semibold mb-2 ' + (info ? 'text-sky-500' : 'text-rose-500'); loginModal.classList.remove('hidden'); }
+function openLogin(msg, info){ nickReady=false; signup=false; setMode(); lmMsg.textContent = msg||''; lmMsg.className = 'min-h-[18px] text-xs font-semibold mb-2 ' + (info ? 'text-sky-500' : 'text-rose-500'); loginModal.classList.remove('hidden'); }
 window.openLogin = openLogin;
 btnUser.onclick = async () => {
   if (!auth) return openLogin();
@@ -591,6 +591,16 @@ btnUser.onclick = async () => {
   }
 };
 lmSwitch.onclick = () => { signup = !signup; setMode(); };
+// 안드로이드 앱(웹뷰)에서 로그인 창을 처음 열고 별명 칸을 누르면 한글이 안 써지는 문제:
+// 비밀번호 칸을 한 번 거쳤다 돌아오면 되기 때문에, 처음 한 번만 자동으로 그렇게 해 줘요
+let nickReady = false;
+lmNick.addEventListener('click', () => {
+  if (nickReady || !window.AndroidTTS) return;
+  nickReady = true;
+  lmPw.focus();
+  setTimeout(() => { lmNick.focus(); const n = lmNick.value.length; try { lmNick.setSelectionRange(n, n); } catch(e){} }, 80);
+});
+
 lmClose.onclick = () => loginModal.classList.add('hidden');
 lmPw.onkeydown = e => { if (e.key==='Enter') lmGo.click(); };
 lmGo.onclick = async () => {
