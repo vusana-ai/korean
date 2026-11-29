@@ -13,8 +13,10 @@
 <script src="rom.js"></script>
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Noto+Sans+KR:wght@500;700;900&display=swap');
-  body { font-family: 'Fredoka', 'Noto Sans KR', sans-serif; background: linear-gradient(180deg,#ffe4e6 0%,#e0f2fe 100%); min-height:100vh; user-select:none; -webkit-user-select:none; -webkit-tap-highlight-color:transparent; }
+  body { font-family: 'Fredoka', 'Noto Sans KR', sans-serif; background: linear-gradient(180deg,#ffe4e6 0%,#e0f2fe 100%); min-height:100vh; -webkit-tap-highlight-color:transparent; }
   input, textarea { user-select:text; -webkit-user-select:text; -webkit-touch-callout:default; font-size:16px; }
+  /* 글자 선택 막기는 버튼·카드에만 (body 전체에 걸면 안드로이드에서 한글 입력이 끊겨요) */
+  button, nav, header, main, section, .bounce, .wd { user-select:none; -webkit-user-select:none; }
   .ko { font-family: 'Noto Sans KR', sans-serif; }
   .bounce { transition: transform .14s cubic-bezier(.34,1.56,.64,1); }
   .bounce:active { transform: scale(.92); }
@@ -576,7 +578,7 @@ function logout(expired){
 let signup = false;
 function setMode(){ lmTitle.textContent = signup ? 'Sign up' : 'Log in'; lmGo.textContent = signup ? 'Sign up & start!' : 'Log in';
   lmSwitch.textContent = signup ? 'Already have an account? Log in' : 'New here? Sign up'; lmMsg.textContent=''; }
-function openLogin(msg, info){ signup=false; setMode(); lmMsg.textContent = msg||''; lmMsg.className = 'min-h-[18px] text-xs font-semibold mb-2 ' + (info ? 'text-sky-500' : 'text-rose-500'); loginModal.classList.remove('hidden'); }
+function openLogin(msg, info){ signup=false; setMode(); lmMsg.textContent = msg||''; lmMsg.className = 'min-h-[18px] text-xs font-semibold mb-2 ' + (info ? 'text-sky-500' : 'text-rose-500'); loginModal.classList.remove('hidden'); setTimeout(()=>lmNick.focus(),50); }
 window.openLogin = openLogin;
 btnUser.onclick = async () => {
   if (!auth) return openLogin();
