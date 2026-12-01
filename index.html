@@ -447,9 +447,18 @@ window.pickDay = d => { day = d; renderAll(); topScroll(); };
 window.monthMemo = (i, el) => {
   if (!auth) return openLogin('Log in to save the sentences you learn 😊', true);
   const k = sid(st,i), on = !memo.has(k), isTop = i===dayIndex(mon,day);
-  const done = () => { if (on) memo.add(k); else memo.delete(k); store.set(memoKey(), [...memo]); queueSync(k, on);
-    if (on && isTop) { const a = dayIndex(mon,1); for (let j=i+1; j<a+MD[mon-1]; j++) if (sentOf(st,j) && !memo.has(sid(st,j))) { day = j-a+1; break; } }
-    renderAll(); };
+  const done = () => {
+    if (on) memo.add(k); else memo.delete(k);
+    store.set(memoKey(), [...memo]);
+    queueSync(k, on);
+    if (on && isTop) {
+      const a = dayIndex(mon, 1);
+      for (let j = a; j < a + MD[mon - 1]; j++) {
+        if (sentOf(st, j) && !memo.has(sid(st, j))) { day = j - a + 1; break; }
+      }
+    }
+    renderAll();
+  };
   const row = el && el.closest('[data-card]');
   if (on && !showDoneM && row) { row.classList.add('bye'); setTimeout(done, 320); } else done();
 };
@@ -461,20 +470,46 @@ window.monthQuiz = () => {
 };
 
 // ---------- learned ----------
-function goNext(d){
-  for (let j=d+1; j<365; j++) if (sentOf(st,j) && !memo.has(sid(st,j))) {
-    const [m,dd] = idxToMD(j); mon = m; day = dd; reviewShown = 5; renderAll();
+const needK = (si,i) => { const D = data(si); return !!(D && D.s[i]) && !memo.has(sid(si,i)); };
+
+function findFirstUnlearnedInStage(si){
+  for (let i = 0; i < 365; i++) {
+    if (needK(si, i)) return i;
+  }
+  return null;
+}
+
+// 'Got it' 클릭 시 → 다른 구역으로 넘어가지 않고 현재 선택된 구역(st)의 Jan 1부터 검색해 안 익힌 가장 앞날짜로 이동
+function goNextInStage(){
+  const nextIdx = findFirstUnlearnedInStage(st);
+  if (nextIdx !== null) {
+    const [m, dd] = idxToMD(nextIdx);
+    mon = m; day = dd; monthAll = false; reviewShown = 5;
+    renderAll();
     topScroll();
-    toast(`✔️ Got it! Next up: ${MON[m-1]} ${dd}`); return true;
+    toast(`✔️ Got it! Next up: ${MON[m-1]} ${dd}`);
+    return true;
   }
   return false;
 }
+
 window.toggleMemo = (si,d,el) => {
   if (!auth) return openLogin('Log in to save the sentences you learn 😊', true);
   const k = sid(si,d), isTop = si===st && d===dayIndex(mon,day);
-  const done = () => { const on = !memo.has(k); if (on) memo.add(k); else memo.delete(k); store.set(memoKey(), [...memo]); queueSync(k, on);
-    if (on && isTop && goNext(d)) return;
-    renderAll(); if (on) toast('✔️ Got it!'); };
+  const done = () => {
+    const on = !memo.has(k);
+    if (on) memo.add(k); else memo.delete(k);
+    store.set(memoKey(), [...memo]);
+    queueSync(k, on);
+    if (on && isTop) {
+      if (goNextInStage()) return;
+      renderAll();
+      toast(`🏆 You've learned every sentence in ${STAGES[st].name}!`);
+      return;
+    }
+    renderAll();
+    if (on) toast('✔️ Got it!');
+  };
   const card = el && el.closest('[data-card]');
   if (card && !memo.has(k)) { card.classList.add('bye'); setTimeout(done, 320); } else done();
 };
@@ -483,33 +518,54 @@ function renderAll(){ renderStages(); renderProgress(); renderMonths(); renderCa
 function go(){ loadStage(st).then(() => { if (autoToday) { autoToday = false; goToday(); } else renderAll(); }); renderAll(); }
 window.setStage = i => { st=i; reviewShown=5; store.set('kstage',st); go(); };
 window.setMonth = m => {
-  if (m!==mon) {
-    if (m===now.getMonth()+1) day = now.getDate();
-    else { const a = dayIndex(m,1); day = 1; for (let j=a; j<a+MD[m-1]; j++) if (sentOf(st,j) && !memo.has(sid(st,j))) { day = j-a+1; break; } }
+  const a = dayIndex(m, 1);
+  let firstUnlearned = null;
+  for (let j = a; j < a + MD[m - 1]; j++) {
+    if (sentOf(st, j) && !memo.has(sid(st, j))) {
+      firstUnlearned = j - a + 1;
+      break;
+    }
   }
-  mon=m; monthAll=true; day=Math.min(day, MD[m-1]); reviewShown=5; renderAll(); topScroll(); };
+  if (firstUnlearned !== null) {
+    day = firstUnlearned;
+  } else {
+    day = (m === now.getMonth() + 1) ? now.getDate() : 1;
+  }
+  mon = m;
+  monthAll = true;
+  day = Math.min(day, MD[m - 1]);
+  reviewShown = 5;
+  renderAll();
+  topScroll();
+};
 window.setDay = d => { day=d; monthAll=false; reviewShown=5; renderAll(); topScroll(); };
-// Today (also when the app opens): today's sentence if not learned yet
-// otherwise → search from Beginner, Jan 1 and show the very first sentence not learned yet
+
+// Today (also when the app opens):
+// 1) Today's sentence in the currently selected level if not learned yet
+// 2) Otherwise → stay in the current level and search from Jan 1 for the very first unlearned sentence
 let autoToday = true;
-const needK = (si,i) => { const D = data(si); return !!(D && D.s[i]) && !memo.has(sid(si,i)); };
 async function goToday(){
   const t = dayIndex(now.getMonth()+1, now.getDate());
   await loadStage(st);
-  let tgt = [st, t];
+  let tgtIdx = t, moved = false;
+
   if (!needK(st, t)) {
-    tgt = null;
-    for (let si=0; si<STAGES.length && !tgt; si++) {
-      await loadStage(si);
-      for (let i=0; i<365; i++) if (needK(si,i)) { tgt = [si,i]; break; }
+    const found = findFirstUnlearnedInStage(st);
+    if (found !== null) {
+      tgtIdx = found;
+      moved = (tgtIdx !== t);
+    } else {
+      toast(`🏆 You've learned every sentence in ${STAGES[st].name}!`);
     }
-    if (!tgt) { tgt = [st, t]; toast('🏆 You have learned every sentence!'); }
   }
-  const moved = tgt[0] !== st || tgt[1] !== t;
-  st = tgt[0]; store.set('kstage', st);
-  const [m,d] = idxToMD(tgt[1]); mon = m; day = d; monthAll = false; reviewShown = 5; renderAll();
+
+  const [m, d] = idxToMD(tgtIdx);
+  mon = m; day = d; monthAll = false; reviewShown = 5;
+  renderAll();
   topScroll();
-  if (moved) toast(`Today's sentence is done 👍 Let's learn ${STAGES[st].name} · ${MON[m-1]} ${d}`);
+  if (moved) {
+    toast(`Today's sentence is done 👍 Let's learn ${STAGES[st].name} · ${MON[m-1]} ${d}`);
+  }
 }
 btnToday.onclick = () => { autoToday = false; goToday(); };
 btnMore.onclick = () => { reviewShown += 10; renderReview(); };
@@ -555,6 +611,7 @@ async function flush(){
   flushing = false;
   if (Object.keys(store.get('kpending', {})).length && auth) setTimeout(flush, 15000);
 }
+let initialPulled = false;
 async function pull(){
   if (!auth) return;
   try {
@@ -562,7 +619,14 @@ async function pull(){
     const j = await api('/api/memo'), pend = store.get('kpending', {});
     memo = new Set((j.words||[]).filter(w => w.startsWith('k:')));
     Object.keys(pend).forEach(k=> pend[k] ? memo.add(k) : memo.delete(k));
-    store.set(memoKey(), [...memo]); renderAll();
+    store.set(memoKey(), [...memo]);
+    if (!initialPulled) {
+      initialPulled = true;
+      autoToday = false;
+      goToday();
+    } else {
+      renderAll();
+    }
   } catch(e){ if (e.status===401) logout(true); }
 }
 function askBox(o){
@@ -619,7 +683,7 @@ lmGo.onclick = async () => {
   try {
     const j = await api(signup ? '/api/signup' : '/api/login', { nick, pw });
     auth = { token: j.token, nick: j.nick }; store.set('auth', auth);
-    memo = loadMemo();
+    memo = loadMemo(); initialPulled = false;
     loginModal.classList.add('hidden'); lmPw.value=''; renderUser(); renderAll(); pull(); qReload(); qPull(); toast(`🎉 Welcome, ${auth.nick}!`);
     if (!quiz.classList.contains('hidden') && !QZ) qRenderSetup();
   } catch(e){ lmMsg.textContent = e.message; }
