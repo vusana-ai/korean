@@ -167,14 +167,15 @@
 <div id="dict" class="hidden fixed inset-0 z-40 overflow-y-auto" style="background:linear-gradient(180deg,#e0f2fe 0%,#fef9c3 100%)">
  <div class="min-h-full flex flex-col items-center p-3 gap-3">
   <div class="w-full max-w-lg bg-white rounded-3xl shadow-md p-3 flex items-center justify-between border-2 border-sky-100">
-    <div class="flex items-center gap-2"><span class="text-2xl wob">📖</span><h1 class="font-bold text-base text-sky-600">English → Korean</h1></div>
+    <div class="flex items-center gap-2"><span class="text-2xl wob">📖</span><h1 class="font-bold text-base text-sky-600">English ⇄ Korean</h1></div>
     <button id="dClose" class="px-3 py-1.5 rounded-2xl bg-slate-100 text-slate-500 text-xs font-bold bounce">✖ Close</button>
   </div>
-  <div class="w-full max-w-lg flex gap-2">
-    <input id="dSearch" type="search" lang="en" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"
-      class="flex-1 px-4 py-3 rounded-2xl border-2 border-sky-100 focus:border-sky-400 outline-none font-semibold text-lg bg-white" placeholder="Type an English word (e.g. apple)">
-    <button id="dGo" class="px-4 rounded-2xl bg-sky-500 text-white font-bold bounce">🔍</button>
-  </div>
+  <form id="dForm" class="w-full max-w-lg flex gap-2" autocomplete="off" onsubmit="return false">
+    <input id="dSearch" type="text" inputmode="search" enterkeyhint="search" autocapitalize="off" name="dictq"
+      class="flex-1 min-w-0 px-4 py-3 rounded-2xl border-2 border-sky-100 focus:border-sky-400 outline-none font-semibold text-lg bg-white" placeholder="English word or Korean meaning (apple, 사과)">
+    <button id="dGo" type="submit" class="px-4 rounded-2xl bg-sky-500 text-white font-bold bounce">🔍</button>
+    <input id="dDummy" type="password" tabindex="-1" aria-hidden="true" autocomplete="new-password" style="position:fixed;left:-200px;top:0;width:1px;height:1px;opacity:0">
+  </form>
   <div id="dCard" class="w-full max-w-lg"></div>
   <div id="dLetters" class="w-full max-w-lg grid grid-cols-9 gap-1"></div>
   <div id="dInfo" class="w-full max-w-lg text-center text-xs font-bold text-slate-500"></div>
@@ -1026,15 +1027,81 @@ window.dLetter = async L => {
   dInfo.textContent = `${D.list.length.toLocaleString()} words starting with ${L}`;
   dRenderList();
 };
+// ---------- 사전 검색: 영어 단어 · 한글 뜻 둘 다 ----------
+// 폰 키보드가 자모를 따로 보내도(ㅅㅏㄱㅗㅏ) 글자로 합쳐서 찾아요
+const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+function joinJamo(s){
+  if (!/[ㄱ-ㅣ]/.test(s)) return s;
+  const CHO='ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ', JUNG='ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ', JONG=' ㄱㄲㄳㄴㄵㄶㄷㄹㄺㄻㄼㄽㄾㄿㅀㅁㅂㅄㅅㅆㅇㅈㅊㅋㅌㅍㅎ';
+  const V2={'ㅗㅏ':'ㅘ','ㅗㅐ':'ㅙ','ㅗㅣ':'ㅚ','ㅜㅓ':'ㅝ','ㅜㅔ':'ㅞ','ㅜㅣ':'ㅟ','ㅡㅣ':'ㅢ'};
+  const C2={'ㄱㅅ':'ㄳ','ㄴㅈ':'ㄵ','ㄴㅎ':'ㄶ','ㄹㄱ':'ㄺ','ㄹㅁ':'ㄻ','ㄹㅂ':'ㄼ','ㄹㅅ':'ㄽ','ㄹㅌ':'ㄾ','ㄹㅍ':'ㄿ','ㄹㅎ':'ㅀ','ㅂㅅ':'ㅄ'};
+  const SPLIT={}; Object.keys(C2).forEach(k => SPLIT[C2[k]] = k);
+  let out='', c='', v='', f='';
+  const flush = () => { if (c && v) out += String.fromCharCode(0xAC00 + (CHO.indexOf(c)*21 + JUNG.indexOf(v))*28 + JONG.indexOf(f||' ')); else out += c+v+f; c=v=f=''; };
+  for (const ch of s) {
+    const isV = JUNG.includes(ch), isC = /[ㄱ-ㅎ]/.test(ch);
+    if (isC) {
+      if (c && v) {
+        if (!f && JONG.includes(ch) && ch !== ' ') f = ch;
+        else if (f && C2[f+ch]) f = C2[f+ch];
+        else { flush(); if (CHO.includes(ch)) c = ch; else out += ch; }
+      } else { flush(); if (CHO.includes(ch)) c = ch; else out += ch; }
+    } else if (isV) {
+      if (c && v && f) {
+        let nc;
+        if (SPLIT[f]) { const pr = SPLIT[f]; f = pr[0]; nc = pr[1]; } else { nc = f; f = ''; }
+        flush(); c = nc; v = ch;
+      } else if (c && v) { if (V2[v+ch]) v = V2[v+ch]; else { flush(); v = ch; } }
+      else if (c) v = ch;
+      else { if (v && V2[v+ch]) v = V2[v+ch]; else { flush(); v = ch; } }
+    } else { flush(); out += ch; }
+  }
+  flush();
+  return out;
+}
+let allLoading = null, searchSeq = 0;
+function loadAllLetters(onProg){
+  if (allLoading) return allLoading;
+  let n = 0;
+  allLoading = Promise.all(LETTERS.map(L => loadLetter(L).then(a => { n++; if (onProg) onProg(n); return a; })))
+    .then(arrs => { if (arrs.some(a => !a)) allLoading = null; return arrs.filter(Boolean).flat(); });
+  return allLoading;
+}
+const meanText = r => [r[1]||'', ...((r[4]||[]).map(x => (x && x[1]) || ''))].join(', ');
+function meanScore(r, q){
+  const t = meanText(r); if (!t || !t.replace(/\s+/g,'').includes(q)) return -1;
+  const toks = t.split(/[,·/;()\[\]~]+/).map(x => x.replace(/\s+/g,'')).filter(Boolean);
+  if (toks.includes(q)) return 0;
+  if (toks.some(x => x.startsWith(q))) return 1;
+  return 2;
+}
 async function dDoSearch(){
-  const q = dSearch.value.trim().toLowerCase();
-  if (!q) return;
-  if (!/^[a-z]/.test(q)) { dInfo.textContent = 'Please type an English word'; return; }
+  const raw = dSearch.value.trim();
+  if (!raw) return;
+  const seq = ++searchSeq;
+  const q = joinJamo(raw).toLowerCase();
+  if (/[가-힣ㄱ-ㅣ]/.test(q)) {                       // 한글 → 뜻으로 찾기 (A~Z 전체에서)
+    const qn = q.replace(/\s+/g,'').replace(/[ㄱ-ㅣ]+$/,'');
+    if (!/[가-힣]/.test(qn)) { dInfo.textContent = 'Finish typing the Korean letters ✏️'; return; }
+    if (!allLoading) dInfo.textContent = 'Searching Korean meanings…';
+    const all = await loadAllLetters(n => { if (seq === searchSeq) dInfo.textContent = `Loading dictionary… ${n}/26`; });
+    if (seq !== searchSeq) return;
+    const hits = [];
+    for (const r of all) { if (!meanings(r).length) continue; const sc = meanScore(r, qn); if (sc >= 0) hits.push([sc, r]); }
+    hits.sort((a,b) => a[0]-b[0] || a[1][0].length - b[1][0].length || (a[1][0] < b[1][0] ? -1 : 1));
+    const top = hits.length && hits[0][0] === 0 ? hits[0][1] : null;
+    D.list = hits.map(h => h[1]).filter(r => r !== top); D.shown = 60; D.letter = null; dRenderLetters();
+    dShow(top);
+    dInfo.textContent = hits.length ? `${hits.length} words with "${q}" in the meaning` : `No word means "${q}"`;
+    dRenderList(); return;
+  }
+  if (!/^[a-z]/.test(q)) { dInfo.textContent = 'Type an English word or a Korean meaning'; return; }
   const L = q[0].toUpperCase(); dInfo.textContent = 'Searching…';
   const arr = await loadLetter(L);
+  if (seq !== searchSeq) return;
   if (!arr) { dInfo.textContent = `Couldn't load ${L} words`; dShow(null); return; }
   const exact = arr.find(r => r[0].toLowerCase() === q);
-  D.list = arr.filter(r => r[0].toLowerCase().startsWith(q) && r[0].toLowerCase() !== q && meanings(r).length); D.shown = 60; D.letter = L; dRenderLetters();
+  D.list = arr.filter(r => r[0].toLowerCase().startsWith(q) && r[0].toLowerCase() !== q && !(!meanings(r).length)); D.shown = 60; D.letter = L; dRenderLetters();
   dShow(exact || null);
   dInfo.textContent = exact ? (D.list.length ? `${D.list.length} more words starting with "${q}"` : '') : `"${q}" not found. ${D.list.length} similar words`;
   dRenderList();
@@ -1042,9 +1109,20 @@ async function dDoSearch(){
 function dOpen(){ dict.classList.remove('hidden'); document.body.style.overflow='hidden'; dRenderLetters(); if (!D.letter && !D.cur) dLetter('A'); }
 btnDict.onclick = dOpen;
 dClose.onclick = () => { stopAudio(); dict.classList.add('hidden'); document.body.style.overflow=''; };
-dGo.onclick = dDoSearch;
-dSearch.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); dSearch.blur(); dDoSearch(); } };
-let dTimer; dSearch.oninput = () => { clearTimeout(dTimer); dTimer = setTimeout(() => { if (dSearch.value.trim().length >= 2) dDoSearch(); }, 350); };
+// 검색: 버튼·키보드 '검색/엔터'는 form 제출로, 글자를 쓰는 중에는 잠깐 멈추면 자동 검색
+dForm.addEventListener('submit', e => { e.preventDefault(); clearTimeout(dTimer); setTimeout(() => { dSearch.blur(); dDoSearch(); }, 30); });
+let dTimer;
+const dLive = () => { clearTimeout(dTimer); dTimer = setTimeout(() => { const v = dSearch.value.trim(); if (/[가-힣]/.test(v) || v.length >= 2) dDoSearch(); }, 400); };
+dSearch.addEventListener('input', dLive);
+dSearch.addEventListener('compositionend', dLive);
+// 안드로이드 앱(웹뷰)에서 검색칸을 처음 누르면 한글이 안 써지는 문제 → 처음 한 번만 다른 칸을 거쳤다 돌아와요 (로그인 별명 칸과 같은 방법)
+let dsReady = false;
+dSearch.addEventListener('click', () => {
+  if (dsReady || !window.AndroidTTS) return;
+  dsReady = true;
+  dDummy.focus();
+  setTimeout(() => { dSearch.focus(); const n = dSearch.value.length; try { dSearch.setSelectionRange(n, n); } catch(e){} }, 80);
+});
 dMore.onclick = () => { D.shown += 120; dRenderList(); };
 
 // ---------- daily reminder (Android app: AndroidAlarm) ----------
